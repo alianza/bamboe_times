@@ -1,36 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bamboe Times
 
-## Getting Started
+Time & earnings registration for (dog grooming) salon work. Register your worked hours and treatments on a calendar,
+bundle a period into a report, send it to your employer via WhatsApp or PDF, and keep track of what's been sent and paid.
 
-First, run the development server:
+- **Hours**: hours × hourly rate
+- **Treatments**: amount the customer paid × your cut (%)
+- **Reports**: `Draft` → `Sent` → `Paid` (and back). Entries in a sent or paid report are locked.
+- **Report period**: weekly, every 2 weeks or monthly (settings). Used for the calendar summary and the suggested
+  period of a new report: the oldest finished period with unreported entries.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Tech stack
+
+- [Next.js 16](https://nextjs.org) (App Router, Server Components, Server Actions, Cache Components)
+- [React 19](https://react.dev), TypeScript
+- [Tailwind CSS v4](https://tailwindcss.com) & [shadcn/ui](https://ui.shadcn.com) (Base UI)
+- [MongoDB](https://www.mongodb.com) & [Mongoose 9](https://mongoosejs.com)
+- [Auth.js v5](https://authjs.dev) (email & password or Google sign-in)
+- [Resend](https://resend.com) for password reset emails
+- [@react-pdf/renderer](https://react-pdf.org) for PDF reports
+- Installable as an app on your phone (web app manifest)
+
+## Getting started
+
+1. Install the dependencies
+
+   ```bash
+   npm install
+   ```
+
+2. Copy `.env.local.example` to `.env.local` and fill in the values:
+
+   | Variable                                | Where to get it                                                                                                                                                                                                               |
+   | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `MONGODB_URI`                           | A local MongoDB or a free [MongoDB Atlas](https://cloud.mongodb.com) cluster                                                                                                                                                  |
+   | `AUTH_SECRET`                           | Run `npx auth secret`                                                                                                                                                                                                         |
+   | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → OAuth client ID (web). Redirect URI: `http://localhost:3000/api/auth/callback/google` (+ production)                                              |
+   | `RESEND_API_KEY` / `EMAIL_FROM`         | [Resend](https://resend.com/api-keys), for password reset emails. Without a verified domain, Resend only delivers to your own Resend account email. In development, emails (with their links) are also logged to the terminal |
+   | `AUTH_URL`                              | Production URL of the app, used for links in emails. Not needed on Vercel                                                                                                                                                     |
+
+3. Run the development server and open [http://localhost:3000](http://localhost:3000)
+
+   ```bash
+   npm run dev
+   ```
+
+### Local development without accounts
+
+No MongoDB, Google or Resend account is needed to try the app locally:
+
+1. In `.env.local` set `MONGODB_URI=mongodb://127.0.0.1:27017/bamboe_times`, an `AUTH_SECRET` and `AUTH_DEV_LOGIN=true`
+2. Start a local database (keep it running, data is stored in `.localdb/`): `npm run db`
+3. Optionally fill it with demo data: `npm run db:seed` (for `demo@bamboe.local`, or `npm run db:seed -- you@example.com`)
+4. In a second terminal: `npm run dev`, then use **Dev login** on the login page
+
+The dev login is only available with `next dev` and `AUTH_DEV_LOGIN=true`, never in production builds.
+
+## Scripts
+
+| Script              | Description                                        |
+| ------------------- | -------------------------------------------------- |
+| `npm run dev`       | Start the development server                       |
+| `npm run db`        | Start a local MongoDB on port 27017 (`.localdb/`)  |
+| `npm run db:seed`   | Replace the demo data of the (dev login) demo user |
+| `npm run build`     | Create a production build                          |
+| `npm start`         | Start the production server                        |
+| `npm test`          | Run the unit tests (Jest)                          |
+| `npm run lint`      | Lint with ESLint                                   |
+| `npm run typecheck` | Type check with TypeScript                         |
+| `npm run format`    | Format with Prettier                               |
+
+## Deployment
+
+Deploy to [Vercel](https://vercel.com) and add the environment variables above. Add the production Google redirect URI
+(`https://<your-domain>/api/auth/callback/google`) to your OAuth client. With MongoDB Atlas, allow access from anywhere
+(`0.0.0.0/0`) since Vercel has no fixed IPs.
+
+To install it on a phone, open the site and choose **Add to Home Screen** (iOS Safari) or **Install app** (Android Chrome).
+
+## Project structure
+
+```
+app/                 Routes. (app)/ contains the signed in pages, login/ the sign in page
+appComponents/       App specific components (calendar, statements, forms, layout, common)
+components/ui/       shadcn/ui components
+lib/actions/         Server Actions (all mutations)
+lib/data/            Server-only data access for Server Components
+lib/commonUtils.ts   Pure helpers shared by client & server (money, dates, totals, WhatsApp text)
+models/              Mongoose models & constants
+auth.ts, proxy.ts    Auth.js setup; proxy.ts redirects signed out users to /login
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+All amounts are stored as integer cents. Each user only ever sees their own data: every query is filtered on the
+`userId` of the session.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Notes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `package.json` overrides `mongodb` so `@auth/mongodb-adapter` (which declares a peer dependency on `mongodb@6`) shares
+  the same `mongodb@7` driver as Mongoose. Keep `mongodb` pinned to the version Mongoose uses when upgrading.
+- Phone numbers starting with `0` are assumed to be Dutch (`06…` → `+316…`) for WhatsApp links.
