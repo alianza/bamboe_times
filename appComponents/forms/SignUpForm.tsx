@@ -18,9 +18,16 @@ function SignUpForm() {
     <form action={formAction} className="flex flex-col gap-3">
       <FormError message={state?.success === false ? state.error : null} />
       <FormField id="name" label="Name">
-        <Input id="name" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input
+          id="name"
+          name="name"
+          type="text"
+          autoComplete="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
       </FormField>
-      <FormField id="email" label="Email">
+      <FormField id="email" label="Email" required>
         <Input
           id="email"
           name="email"
@@ -31,7 +38,7 @@ function SignUpForm() {
           onChange={(e) => setEmail(e.target.value)}
         />
       </FormField>
-      <FormField id="password" label="Password" hint={`At least ${PASSWORD_MIN_LENGTH} characters`}>
+      <FormField id="password" label="Password" hint={`At least ${PASSWORD_MIN_LENGTH} characters`} required>
         <Input
           id="password"
           name="password"
@@ -41,7 +48,7 @@ function SignUpForm() {
           required
         />
       </FormField>
-      <FormField id="confirmPassword" label="Repeat password">
+      <FormField id="confirmPassword" label="Repeat password" required>
         <Input
           id="confirmPassword"
           name="confirmPassword"

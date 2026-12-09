@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { ClockIcon, ScissorsIcon } from 'lucide-react';
+import { ClockIcon, PlusIcon, ScissorsIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -12,14 +12,18 @@ import { useActionToast } from '@/lib/customHooks';
 import { saveEntry } from '@/lib/actions/entries';
 import {
   calcEntryEarnings,
+  calcShiftHours,
   centsToInput,
   formatCents,
+  formatHours,
   parseDecimal,
   parseEuroToCents,
   parseHours,
 } from '@/lib/commonUtils';
-import { ENTRY_TYPES } from '@/models/constants/entryTypes';
+import { ENTRY_TYPES, HOURS_MODES } from '@/models/constants/entryTypes';
 import type { DateKey, EntryData, EntryType, SettingsData } from '@/lib/types';
+
+type HoursMode = (typeof HOURS_MODES)[keyof typeof HOURS_MODES];
 
 type EntryFormProps = {
   date: DateKey;
@@ -35,14 +39,34 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
   useActionToast(state, onSaved);
 
   const [type, setType] = useState<EntryType>(entry?.type ?? ENTRY_TYPES.hours);
+  const [hoursMode, setHoursMode] = useState<HoursMode>(entry?.startTime ? HOURS_MODES.times : HOURS_MODES.duration);
   const [hours, setHours] = useState(entry?.hours != null ? String(Math.round(entry.hours * 100) / 100) : '');
+  const [startTime, setStartTime] = useState(entry?.startTime ?? '');
+  const [endTime, setEndTime] = useState(entry?.endTime ?? '');
+  const [breakMinutes, setBreakMinutes] = useState(entry?.breakMinutes ? String(entry.breakMinutes) : '');
+  const [showBreak, setShowBreak] = useState(!!entry?.breakMinutes);
+  // Only focus the break field when the user adds it, not when an entry with a break is opened
+  const [breakAdded, setBreakAdded] = useState(false);
   const [hourlyRate, setHourlyRate] = useState(centsToInput(entry?.hourlyRateCents ?? settings.hourlyRateCents));
   const [amount, setAmount] = useState(centsToInput(entry?.amountCents));
   const [cutPercent, setCutPercent] = useState(String(entry?.cutPercent ?? settings.defaultCutPercent));
 
+  const shiftHours =
+    startTime && endTime ? calcShiftHours(startTime, endTime, breakMinutes ? Number(breakMinutes) : 0) : null;
+
+  const addBreak = () => {
+    setShowBreak(true);
+    setBreakAdded(true);
+  };
+
+  const removeBreak = () => {
+    setShowBreak(false);
+    setBreakMinutes('');
+  };
+
   const preview = calcEntryEarnings({
     type,
-    hours: parseHours(hours),
+    hours: hoursMode === HOURS_MODES.times ? shiftHours : parseHours(hours),
     hourlyRateCents: parseEuroToCents(hourlyRate),
     amountCents: parseEuroToCents(amount),
     cutPercent: parseDecimal(cutPercent),
@@ -66,43 +90,120 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
       </Tabs>
 
       {type === ENTRY_TYPES.hours ? (
-        <div className="grid grid-cols-2 gap-3">
-          <FormField id="hours" label="Hours" hint="E.g. 4, 3,5 or 3:30">
-            <Input
-              id="hours"
-              name="hours"
-              inputMode="decimal"
-              value={hours}
-              onChange={(e) => setHours(e.target.value)}
-              autoFocus
-              required
-            />
-          </FormField>
-          <FormField id="hourlyRate" label="Hourly rate (€)">
+        <>
+          <input type="hidden" name="hoursMode" value={hoursMode} />
+          <Tabs value={hoursMode} onValueChange={(value) => setHoursMode(value as HoursMode)}>
+            <TabsList variant="line">
+              <TabsTrigger value={HOURS_MODES.duration}>Duration</TabsTrigger>
+              <TabsTrigger value={HOURS_MODES.times}>Start–end</TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          {hoursMode === HOURS_MODES.duration ? (
+            <FormField id="hours" label="Hours" hint="E.g. 4, 3,5 or 3:30" required>
+              <Input
+                id="hours"
+                name="hours"
+                type="text"
+                value={hours}
+                onChange={(e) => setHours(e.target.value)}
+                autoComplete="off"
+                autoFocus
+                required
+              />
+            </FormField>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <FormField id="startTime" label="Start" required>
+                <Input
+                  id="startTime"
+                  name="startTime"
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  autoFocus
+                  required
+                />
+              </FormField>
+              <FormField id="endTime" label="End" required>
+                <Input
+                  id="endTime"
+                  name="endTime"
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  required
+                />
+              </FormField>
+              {showBreak ? (
+                <FormField id="breakMinutes" label="Break (min)" className="col-span-2">
+                  <div className="flex gap-2">
+                    <Input
+                      id="breakMinutes"
+                      name="breakMinutes"
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={breakMinutes}
+                      onChange={(e) => setBreakMinutes(e.target.value)}
+                      placeholder="30"
+                      autoFocus={breakAdded}
+                    />
+                    <Button type="button" variant="ghost" size="icon" onClick={removeBreak} aria-label="Remove break">
+                      <XIcon />
+                    </Button>
+                  </div>
+                </FormField>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="col-span-2 justify-self-start"
+                  onClick={addBreak}
+                >
+                  <PlusIcon /> Add break
+                </Button>
+              )}
+              <p className="col-span-2 -mt-1 text-xs text-muted-foreground">
+                {shiftHours != null
+                  ? `${formatHours(shiftHours)}${startTime && endTime && endTime <= startTime ? ', ends the next day' : ''}`
+                  : startTime && endTime
+                    ? 'The break is longer than the time worked'
+                    : 'An end before the start means the next day'}
+              </p>
+            </div>
+          )}
+
+          <FormField id="hourlyRate" label="Hourly rate (€)" required>
             <Input
               id="hourlyRate"
               name="hourlyRate"
+              type="text"
               inputMode="decimal"
               value={hourlyRate}
               onChange={(e) => setHourlyRate(e.target.value)}
+              required
             />
           </FormField>
-        </div>
+        </>
       ) : (
         <>
           <FormField id="description" label="Description" hint="E.g. the dog's name or the treatment">
             <Input
               id="description"
               name="description"
+              type="text"
               defaultValue={entry?.description ?? ''}
               placeholder="Bamboe – full trim"
             />
           </FormField>
           <div className="grid grid-cols-2 gap-3">
-            <FormField id="amount" label="Amount (€)" hint="What the customer paid">
+            <FormField id="amount" label="Amount (€)" hint="What the customer paid" required>
               <Input
                 id="amount"
                 name="amount"
+                type="text"
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -110,13 +211,17 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
                 required
               />
             </FormField>
-            <FormField id="cutPercent" label="Your cut (%)">
+            <FormField id="cutPercent" label="Your cut (%)" required>
               <Input
                 id="cutPercent"
                 name="cutPercent"
-                inputMode="decimal"
+                type="number"
+                min={0}
+                max={100}
+                step={1}
                 value={cutPercent}
                 onChange={(e) => setCutPercent(e.target.value)}
+                required
               />
             </FormField>
           </div>

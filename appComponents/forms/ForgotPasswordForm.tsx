@@ -25,7 +25,7 @@ function ForgotPasswordForm() {
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <FormError message={state?.success === false ? state.error : null} />
-      <FormField id="email" label="Email">
+      <FormField id="email" label="Email" required>
         <Input
           id="email"
           name="email"

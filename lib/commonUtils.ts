@@ -16,8 +16,9 @@ import {
   subWeeks,
 } from 'date-fns';
 import { ENTRY_TYPES } from '@/models/constants/entryTypes';
+import { TIME_REGEX } from '@/models/constants/common';
 import { REPORT_INTERVALS } from '@/models/constants/reportIntervals';
-import type { CalcEntry, DateKey, EntryData, Period, ReportInterval, SettingsData, Totals } from './types';
+import type { CalcEntry, DateKey, EntryData, Period, ReportInterval, SettingsData, ShiftTimes, Totals } from './types';
 
 // Shared (client & server) pure utilities
 
@@ -79,6 +80,36 @@ export function parseHours(input: FormDataEntryValue | string | null | undefined
  * Format hours, e.g. 3.5 -> "3.5 h", 2.25 -> "2.25 h"
  */
 export const formatHours = (hours: number) => `${Math.round(hours * 100) / 100} h`;
+
+const MINUTES_PER_DAY = 24 * 60;
+
+const timeToMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/**
+ * Calculate the hours worked between a start and end time (HH:mm), minus a break.
+ * An end time at or before the start time means the shift ends the next day.
+ * @returns {number | null} - The hours, or null when the times are invalid or nothing is left after the break
+ */
+export function calcShiftHours(startTime: string, endTime: string, breakMinutes = 0): number | null {
+  if (!TIME_REGEX.test(startTime) || !TIME_REGEX.test(endTime)) return null;
+  if (!Number.isInteger(breakMinutes) || breakMinutes < 0) return null;
+
+  let minutes = timeToMinutes(endTime) - timeToMinutes(startTime);
+  if (minutes <= 0) minutes += MINUTES_PER_DAY;
+  minutes -= breakMinutes;
+  return minutes > 0 ? minutes / 60 : null;
+}
+
+/**
+ * Format the hours of an entry, with its start & end time when known
+ * @example "09:00–13:30 (4.5 h)", "09:00–17:00, 30 min break (7.5 h)", "4 h"
+ */
+export function formatEntryHours(entry: Pick<CalcEntry, 'hours'> & ShiftTimes) {
+  const hours = formatHours(entry.hours ?? 0);
+  if (!entry.startTime || !entry.endTime) return hours;
+  const pause = entry.breakMinutes ? `, ${entry.breakMinutes} min break` : '';
+  return `${entry.startTime}–${entry.endTime}${pause} (${hours})`;
+}
 
 /**
  * Return "s" for plural counts
@@ -358,7 +389,7 @@ type ReportTextOptions = {
   settings: Pick<SettingsData, 'displayName' | 'employerName'>;
   periodStart: DateKey;
   periodEnd: DateKey;
-  entries: Pick<EntryData, 'date' | 'description' | keyof CalcEntry>[];
+  entries: Pick<EntryData, 'date' | 'description' | keyof CalcEntry | keyof ShiftTimes>[];
   totals: Totals;
 };
 
@@ -378,7 +409,7 @@ export function buildReportText({ settings, periodStart, periodEnd, entries, tot
     lines.push('', '*Hours*');
     hourEntries.forEach((entry) =>
       lines.push(
-        `${formatDateKey(entry.date)}: ${formatHours(entry.hours ?? 0)} × ${formatCents(entry.hourlyRateCents ?? 0)} = ${formatCents(calcEntryEarnings(entry))}`,
+        `${formatDateKey(entry.date)}: ${formatEntryHours(entry)} × ${formatCents(entry.hourlyRateCents ?? 0)} = ${formatCents(calcEntryEarnings(entry))}`,
       ),
     );
     lines.push(`Subtotal: ${formatHours(totals.totalHours)} = ${formatCents(totals.hoursPayCents)}`);

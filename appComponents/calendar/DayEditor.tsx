@@ -8,7 +8,7 @@ import ResponsiveDialog from '@/appComponents/common/ResponsiveDialog';
 import StatusBadge from '@/appComponents/common/StatusBadge';
 import EntryForm from './EntryForm';
 import { deleteEntry } from '@/lib/actions/entries';
-import { calcEntryEarnings, calcTotals, formatCents, formatDateKey, formatHours } from '@/lib/commonUtils';
+import { calcEntryEarnings, calcTotals, formatCents, formatDateKey, formatEntryHours } from '@/lib/commonUtils';
 import { ENTRY_TYPES } from '@/models/constants/entryTypes';
 import { LOCKED_STATUSES } from '@/models/constants/statementStatuses';
 import type { DateKey, EntryData, SettingsData } from '@/lib/types';
@@ -33,7 +33,7 @@ function EntryRow({ entry, onEdit }: { entry: EntryData; onEdit: () => void }) {
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">
           {isHours
-            ? `${formatHours(entry.hours ?? 0)} × ${formatCents(entry.hourlyRateCents ?? 0)}`
+            ? `${formatEntryHours(entry)} × ${formatCents(entry.hourlyRateCents ?? 0)}`
             : `${entry.description || 'Treatment'}`}
         </p>
         <p className="truncate text-xs text-muted-foreground">

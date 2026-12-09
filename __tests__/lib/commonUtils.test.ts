@@ -2,8 +2,10 @@ import {
   buildReportText,
   buildWhatsAppUrl,
   calcEntryEarnings,
+  calcShiftHours,
   calcTotals,
   formatCents,
+  formatEntryHours,
   formatPeriod,
   formatShortRange,
   getMonthGrid,
@@ -62,6 +64,29 @@ describe('Money', () => {
 
   it('parseDecimal handles negative numbers', () => {
     expect(parseDecimal('-2,5')).toBe(-2.5);
+  });
+
+  it.each`
+    start      | end        | breakMinutes | expected
+    ${'09:00'} | ${'13:30'} | ${0}         | ${4.5}
+    ${'09:00'} | ${'17:00'} | ${30}        | ${7.5}
+    ${'22:00'} | ${'02:00'} | ${0}         | ${4}
+    ${'08:00'} | ${'08:00'} | ${0}         | ${24}
+    ${'09:00'} | ${'10:00'} | ${60}        | ${null}
+    ${'09:00'} | ${'10:00'} | ${-5}        | ${null}
+    ${'9:00'}  | ${'10:00'} | ${0}         | ${null}
+    ${'24:00'} | ${'10:00'} | ${0}         | ${null}
+  `('calcShiftHours($start, $end, $breakMinutes) -> $expected', ({ start, end, breakMinutes, expected }) => {
+    expect(calcShiftHours(start, end, breakMinutes)).toBe(expected);
+  });
+
+  it.each`
+    entry                                                                     | expected
+    ${{ hours: 4 }}                                                           | ${'4 h'}
+    ${{ hours: 4.5, startTime: '09:00', endTime: '13:30' }}                   | ${'09:00–13:30 (4.5 h)'}
+    ${{ hours: 7.5, startTime: '09:00', endTime: '17:00', breakMinutes: 30 }} | ${'09:00–17:00, 30 min break (7.5 h)'}
+  `('formatEntryHours($entry) -> $expected', ({ entry, expected }) => {
+    expect(formatEntryHours(entry)).toBe(expected);
   });
 });
 
@@ -228,6 +253,14 @@ describe('Sharing', () => {
     const entries = [
       { date: '2026-12-02', type: 'treatment' as const, description: 'Poodle trim', amountCents: 6000, cutPercent: 50 },
       { date: '2026-12-01', type: 'hours' as const, hours: 4, hourlyRateCents: 1500 },
+      {
+        date: '2026-12-03',
+        type: 'hours' as const,
+        hours: 4,
+        hourlyRateCents: 1500,
+        startTime: '22:00',
+        endTime: '02:00',
+      },
     ];
     const text = buildReportText({
       settings: { displayName: 'Lisa', employerName: 'Salon' },
@@ -244,13 +277,14 @@ describe('Sharing', () => {
         '',
         '*Hours*',
         'Tue 1 Dec: 4 h × €15.00 = €60.00',
-        'Subtotal: 4 h = €60.00',
+        'Thu 3 Dec: 22:00–02:00 (4 h) × €15.00 = €60.00',
+        'Subtotal: 8 h = €120.00',
         '',
         '*Treatments*',
         'Wed 2 Dec: Poodle trim – €60.00 × 50% = €30.00',
         'Subtotal: 1 treatment, €60.00 gross = €30.00',
         '',
-        '*Total: €90.00*',
+        '*Total: €150.00*',
       ].join('\n'),
     );
   });

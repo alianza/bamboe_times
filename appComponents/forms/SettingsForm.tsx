@@ -38,6 +38,7 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
             <Input
               id="hourlyRate"
               name="hourlyRate"
+              type="text"
               inputMode="decimal"
               defaultValue={centsToInput(settings.hourlyRateCents)}
               placeholder="15,50"
@@ -47,7 +48,10 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
             <Input
               id="defaultCutPercent"
               name="defaultCutPercent"
-              inputMode="decimal"
+              type="number"
+              min={0}
+              max={100}
+              step={1}
               defaultValue={settings.defaultCutPercent}
               placeholder="50"
             />
@@ -59,10 +63,16 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
         <legend className="mb-2 text-sm font-semibold">Reports</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="displayName" label="Your name" hint="Shown in the reports you send">
-            <Input id="displayName" name="displayName" defaultValue={settings.displayName} autoComplete="name" />
+            <Input
+              id="displayName"
+              name="displayName"
+              type="text"
+              defaultValue={settings.displayName}
+              autoComplete="name"
+            />
           </FormField>
           <FormField id="employerName" label="Employer name">
-            <Input id="employerName" name="employerName" defaultValue={settings.employerName} />
+            <Input id="employerName" name="employerName" type="text" defaultValue={settings.employerName} />
           </FormField>
           <FormField id="employerPhone" label="Employer WhatsApp number" hint="E.g. 06 12345678 or +31 6 12345678">
             <Input

@@ -1,5 +1,12 @@
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import { calcEntryEarnings, formatCents, formatDateKey, formatHours, formatPeriod } from '@/lib/commonUtils';
+import {
+  calcEntryEarnings,
+  formatCents,
+  formatDateKey,
+  formatEntryHours,
+  formatHours,
+  formatPeriod,
+} from '@/lib/commonUtils';
 import { ENTRY_TYPES } from '@/models/constants/entryTypes';
 import type { EntryData, SettingsData, StatementData } from '@/lib/types';
 
@@ -34,7 +41,7 @@ function EntryRows({ entries }: { entries: EntryData[] }) {
       <Text style={styles.colDate}>{formatDateKey(entry.date)}</Text>
       <Text style={styles.colDetails}>
         {entry.type === ENTRY_TYPES.hours
-          ? `${formatHours(entry.hours ?? 0)} × ${formatCents(entry.hourlyRateCents ?? 0)}`
+          ? `${formatEntryHours(entry)} × ${formatCents(entry.hourlyRateCents ?? 0)}`
           : `${entry.description || 'Treatment'} (${formatCents(entry.amountCents ?? 0)} × ${entry.cutPercent}%)`}
         {entry.note ? `\n${entry.note}` : ''}
       </Text>

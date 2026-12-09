@@ -34,7 +34,14 @@ export interface CalcEntry {
   cutPercent?: number | null;
 }
 
-export interface EntryData extends CalcEntry {
+/** Optional start & end time (HH:mm) of an hours entry; an end before the start means the next day */
+export interface ShiftTimes {
+  startTime?: string | null;
+  endTime?: string | null;
+  breakMinutes?: number | null;
+}
+
+export interface EntryData extends CalcEntry, ShiftTimes {
   id: string;
   date: DateKey;
   description?: string | null;

@@ -15,7 +15,7 @@ function ResetPasswordForm({ token }: { token: string }) {
     <form action={formAction} className="flex flex-col gap-3">
       <FormError message={state?.success === false ? state.error : null} />
       <input type="hidden" name="token" value={token} />
-      <FormField id="password" label="New password" hint={`At least ${PASSWORD_MIN_LENGTH} characters`}>
+      <FormField id="password" label="New password" hint={`At least ${PASSWORD_MIN_LENGTH} characters`} required>
         <Input
           id="password"
           name="password"
@@ -25,7 +25,7 @@ function ResetPasswordForm({ token }: { token: string }) {
           required
         />
       </FormField>
-      <FormField id="confirmPassword" label="Repeat new password">
+      <FormField id="confirmPassword" label="Repeat new password" required>
         <Input
           id="confirmPassword"
           name="confirmPassword"

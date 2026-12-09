@@ -1,10 +1,11 @@
 // Seeds demo data for a (dev login) user: ~9 weeks of work with weekly reports (paid, sent) and unreported entries.
+// Hours entries are mostly start–end times (some with a break or past midnight), the rest plain durations.
 // Usage: npm run db:seed [-- email@example.com]. Re-runnable: previous seed data (seed: true) is replaced.
 // Uses the app's Mongoose models, so the data goes through the same validation, defaults and hooks as real data.
 import mongoose, { type HydratedDocument } from 'mongoose';
 import { addDays, startOfWeek } from 'date-fns';
 import dbConnect from '@/lib/dbConnect';
-import { calcTotals, toDateKey } from '@/lib/commonUtils';
+import { calcShiftHours, calcTotals, toDateKey } from '@/lib/commonUtils';
 import Entry, { type IEntry } from '@/models/Entry';
 import Settings from '@/models/Settings';
 import Statement from '@/models/Statement';
@@ -54,6 +55,29 @@ const NOTES = [
 /** Mark a document as seed data. `seed` is not in the schemas, so it is set outside of strict mode. */
 const markSeed = <T extends mongoose.Document>(doc: T) => doc.set('seed', true, undefined, { strict: false });
 
+/** Add minutes to an HH:mm time, wrapping past midnight */
+function addMinutesToTime(time: string, minutes: number) {
+  const total = (Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + minutes) % (24 * 60);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** Hours worked as a duration, or (mostly) as a start & end time with a break on longer days */
+function randomShift(): Pick<IEntry, 'hours' | 'startTime' | 'endTime' | 'breakMinutes'> {
+  const worked = pick([4, 5, 5.5, 6, 6.5, 7, 7.5, 8]);
+  if (rnd() < 0.3) return { hours: worked };
+
+  // An occasional evening shift that ends after midnight
+  const startTime = rnd() < 0.1 ? pick(['20:00', '21:00']) : pick(['08:00', '08:30', '09:00', '09:30', '10:00']);
+  const breakMinutes = worked >= 6 ? 30 : 0;
+  const endTime = addMinutesToTime(startTime, worked * 60 + breakMinutes);
+  return {
+    hours: calcShiftHours(startTime, endTime, breakMinutes),
+    startTime,
+    endTime,
+    breakMinutes: breakMinutes || null,
+  };
+}
+
 async function main() {
   const connection = await dbConnect();
 
@@ -94,11 +118,10 @@ async function main() {
     const base = { userId, date: toDateKey(day), createdAt: day, updatedAt: day };
     const dayEntries: Partial<IEntry>[] = [];
     if (rnd() < 0.55) {
-      const hours = pick([4, 5, 5.5, 6, 6.5, 7, 7.5, 8]);
       dayEntries.push({
         ...base,
         type: ENTRY_TYPES.hours,
-        hours,
+        ...randomShift(),
         hourlyRateCents: rate,
         note: pick(NOTES.slice(0, 6)),
       });

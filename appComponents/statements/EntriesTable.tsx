@@ -1,5 +1,5 @@
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { calcEntryEarnings, formatCents, formatDateKey, formatHours } from '@/lib/commonUtils';
+import { calcEntryEarnings, formatCents, formatDateKey, formatEntryHours, formatHours } from '@/lib/commonUtils';
 import { ENTRY_TYPES } from '@/models/constants/entryTypes';
 import type { EntryData, Totals } from '@/lib/types';
 
@@ -23,7 +23,7 @@ function EntriesTable({ entries, totals }: { entries: EntryData[]; totals: Total
             <TableCell className="whitespace-normal">
               {entry.type === ENTRY_TYPES.hours ? (
                 <>
-                  {formatHours(entry.hours ?? 0)} × {formatCents(entry.hourlyRateCents ?? 0)}
+                  {formatEntryHours(entry)} × {formatCents(entry.hourlyRateCents ?? 0)}
                 </>
               ) : (
                 <>

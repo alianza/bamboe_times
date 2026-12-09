@@ -2,13 +2,14 @@
 
 import { isValidObjectId } from 'mongoose';
 import dbConnect from '../dbConnect';
-import { ensureSettings, getErrorMessage, requireAuth, updateUserData, type AuthQuery } from '../serverUtils';
-import { isDateKey, parseDecimal, parseEuroToCents, parseHours } from '../commonUtils';
+import { getErrorMessage, requireAuth, updateUserData, type AuthQuery } from '../serverUtils';
+import { calcShiftHours, isDateKey, parseDecimal, parseEuroToCents, parseHours } from '../commonUtils';
 import { recalcStatement } from '../statementUtils';
 import { toEntryData } from '../data/entries';
 import Entry from '@/models/Entry';
 import Statement from '@/models/Statement';
-import { ENTRY_TYPES, ENTRY_TYPES_ENUM } from '@/models/constants/entryTypes';
+import { TIME_REGEX } from '@/models/constants/common';
+import { ENTRY_TYPES, ENTRY_TYPES_ENUM, HOURS_MODES } from '@/models/constants/entryTypes';
 import { LOCKED_STATUSES } from '@/models/constants/statementStatuses';
 import type { ActionResult, ActionState, EntryData, EntryStatus, EntryType } from '../types';
 
@@ -26,6 +27,25 @@ async function assertEntryEditable(statementId: unknown, authQuery: AuthQuery): 
     );
   }
   return statement.status;
+}
+
+/**
+ * Parse the start time, end time & break of an hours entry and calculate the hours from them
+ */
+function parseShift(formData: FormData) {
+  const startTime = formData.get('startTime')?.toString() ?? '';
+  const endTime = formData.get('endTime')?.toString() ?? '';
+  if (!TIME_REGEX.test(startTime) || !TIME_REGEX.test(endTime)) {
+    throw new Error('Please enter a start and end time, e.g. 09:00 and 13:30');
+  }
+
+  const breakInput = formData.get('breakMinutes')?.toString().trim();
+  const breakMinutes = breakInput ? Number(breakInput) : 0;
+  if (!Number.isInteger(breakMinutes) || breakMinutes < 0) throw new Error('Please enter the break in whole minutes');
+
+  const hours = calcShiftHours(startTime, endTime, breakMinutes);
+  if (hours == null) throw new Error('The break is longer than the time worked');
+  return { hours, startTime, endTime, breakMinutes: breakMinutes || null };
 }
 
 /**
@@ -47,20 +67,22 @@ export async function saveEntry(
     if (!ENTRY_TYPES_ENUM.includes(type)) throw new Error('Invalid entry type');
     if (!isDateKey(date)) throw new Error('Invalid date');
 
-    const settings = await ensureSettings(authQuery);
     const fields: Record<string, unknown> = { type, date, note };
 
     if (type === ENTRY_TYPES.hours) {
-      const hours = parseHours(formData.get('hours'));
-      if (hours == null || hours <= 0) throw new Error('Please enter the number of hours, e.g. 4 or 3:30');
-      const rate = formData.get('hourlyRate') ? parseEuroToCents(formData.get('hourlyRate')) : settings.hourlyRateCents;
-      if (rate == null) throw new Error('Please enter a valid hourly rate');
-      Object.assign(fields, { hours, hourlyRateCents: rate });
+      const shift =
+        formData.get('hoursMode') === HOURS_MODES.times
+          ? parseShift(formData)
+          : { hours: parseHours(formData.get('hours')), startTime: null, endTime: null, breakMinutes: null };
+      if (shift.hours == null || shift.hours <= 0) throw new Error('Please enter the number of hours, e.g. 4 or 3:30');
+      const rate = parseEuroToCents(formData.get('hourlyRate'));
+      if (rate == null) throw new Error('Please enter a valid hourly rate, e.g. 15,50');
+      Object.assign(fields, { ...shift, hourlyRateCents: rate });
     } else {
       const amountCents = parseEuroToCents(formData.get('amount'));
       if (amountCents == null) throw new Error('Please enter a valid amount, e.g. 45 or 45,50');
-      const cut = formData.get('cutPercent') ? parseDecimal(formData.get('cutPercent')) : settings.defaultCutPercent;
-      if (cut == null) throw new Error('Please enter a valid cut percentage');
+      const cut = parseDecimal(formData.get('cutPercent'));
+      if (cut == null) throw new Error('Please enter a valid cut percentage, e.g. 50');
       const description = formData.get('description')?.toString().trim() || null;
       Object.assign(fields, { amountCents, cutPercent: cut, description });
     }
