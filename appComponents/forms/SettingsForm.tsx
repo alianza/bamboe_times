@@ -139,7 +139,7 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
             <SelectContent>
               {THEME_COLOR_OPTIONS.map(({ value, label, swatch }) => (
                 <SelectItem key={value} value={value}>
-                  <span aria-hidden="true" className="size-3 rounded-full" style={{ backgroundColor: swatch }} />
+                  <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ backgroundColor: swatch }} />
                   {label}
                 </SelectItem>
               ))}
