@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { Viewport } from 'next';
-import Link from 'next/link';
+import { Link } from '@/i18n/navigation';
 import { DogIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import NavLinks from '@/appComponents/layout/NavLinks';

@@ -8,7 +8,9 @@ import dbConnect from '../dbConnect';
 import { sendEmail } from '../email';
 import { getUsersCollection, normalizeEmail } from '../users';
 import { createToken, hashPassword, hashToken } from '../passwords';
-import { getPasswordError, isEmail } from '../commonUtils';
+import { getPasswordError, isEmail, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../commonUtils';
+import { getActionLocale, getActionTranslations } from '../serverUtils';
+import { getPathname } from '@/i18n/navigation';
 import PasswordResetToken from '@/models/PasswordResetToken';
 import type { ActionResult, ActionState } from '../types';
 
@@ -16,25 +18,38 @@ const RESET_LINK_VALID_MS = 60 * 60 * 1000;
 /** Don't send more than one reset email per account per minute */
 const RESET_THROTTLE_MS = 60 * 1000;
 
+/** A path in the locale of the page the action is called from */
+const localePath = async (href: string) => getPathname({ href, locale: await getActionLocale() });
+
+/** Translated password error, if the password is invalid */
+async function getPasswordErrorMessage(password: string, confirmPassword: string) {
+  const passwordError = getPasswordError(password, confirmPassword);
+  if (!passwordError) return null;
+  const t = await getActionTranslations('Errors');
+  return t(passwordError, { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH });
+}
+
 export async function signInWithGoogle() {
-  await signIn('google', { redirectTo: '/calendar' });
+  await signIn('google', { redirectTo: await localePath('/calendar') });
 }
 
 export async function signInWithDevLogin(formData: FormData) {
-  await signIn('dev', { email: formData.get('email'), redirectTo: '/calendar' });
+  await signIn('dev', { email: formData.get('email'), redirectTo: await localePath('/calendar') });
 }
 
 export async function signOutAction() {
-  await signOut({ redirectTo: '/login' });
+  await signOut({ redirectTo: await localePath('/login') });
 }
 
 async function signInWithCredentials(email: string, password: string): Promise<ActionResult> {
   try {
-    await signIn('password', { email, password, redirectTo: '/calendar' });
+    await signIn('password', { email, password, redirectTo: await localePath('/calendar') });
     return { success: true };
   } catch (error) {
     // A successful sign in redirects by throwing, which must be re-thrown
-    if (error instanceof AuthError) return { success: false, error: 'Wrong email or password' };
+    if (error instanceof AuthError) {
+      return { success: false, error: (await getActionTranslations('Errors'))('wrongCredentials') };
+    }
     throw error;
   }
 }
@@ -53,17 +68,13 @@ export async function signUp(_prevState: ActionState, formData: FormData): Promi
   const email = normalizeEmail(formData.get('email'));
   const name = String(formData.get('name') ?? '').trim() || email.split('@')[0];
   const password = String(formData.get('password') ?? '');
-  if (!isEmail(email)) return { success: false, error: 'Please enter a valid email address' };
-  const passwordError = getPasswordError(password, String(formData.get('confirmPassword') ?? ''));
+  const t = await getActionTranslations('Errors');
+  if (!isEmail(email)) return { success: false, error: t('invalidEmail') };
+  const passwordError = await getPasswordErrorMessage(password, String(formData.get('confirmPassword') ?? ''));
   if (passwordError) return { success: false, error: passwordError };
 
   const users = await getUsersCollection();
-  if (await users.findOne({ email })) {
-    return {
-      success: false,
-      error: 'There is already an account with this email. Sign in, or use "Forgot password" to set a password.',
-    };
-  }
+  if (await users.findOne({ email })) return { success: false, error: t('emailTaken') };
   await users.insertOne({
     email,
     name: name.slice(0, 100),
@@ -90,8 +101,11 @@ async function getAppUrl() {
  */
 export async function requestPasswordReset(_prevState: ActionState, formData: FormData): Promise<ActionResult> {
   const email = normalizeEmail(formData.get('email'));
-  if (!isEmail(email)) return { success: false, error: 'Please enter a valid email address' };
-  const message = `If there's an account for ${email}, you'll receive an email with a link to choose a new password.`;
+  const locale = await getActionLocale();
+  const tErrors = await getActionTranslations('Errors');
+  if (!isEmail(email)) return { success: false, error: tErrors('invalidEmail') };
+  const t = await getActionTranslations('ResetEmail');
+  const message = t('sent', { email });
 
   try {
     await dbConnect();
@@ -111,20 +125,21 @@ export async function requestPasswordReset(_prevState: ActionState, formData: Fo
       expiresAt: new Date(now + RESET_LINK_VALID_MS),
     });
 
-    const url = `${await getAppUrl()}/reset-password?token=${token}`;
+    const url = `${await getAppUrl()}${getPathname({ href: { pathname: '/reset-password', query: { token } }, locale })}`;
+    const greeting = t('greeting', { name: user.name ?? '' });
     await sendEmail({
       to: email,
-      subject: 'Reset your Bamboe Times password',
-      text: `Hi ${user.name ?? ''},\n\nOpen this link to choose a new password:\n${url}\n\nThe link is valid for 1 hour. Didn't ask for this? Then you can ignore this email.`,
-      html: `<p>Hi ${escapeHtml(user.name ?? '')},</p>
-<p><a href="${url}">Choose a new password</a> for Bamboe Times.</p>
-<p>The link is valid for 1 hour. Didn't ask for this? Then you can ignore this email.</p>`,
+      subject: t('subject'),
+      text: `${greeting}\n\n${t('openLink')}\n${url}\n\n${t('validity')}`,
+      html: `<p>${escapeHtml(greeting)}</p>
+<p><a href="${url}">${escapeHtml(t('linkText'))}</a></p>
+<p>${escapeHtml(t('validity'))}</p>`,
     });
 
     return { success: true, message };
   } catch (error) {
     console.error(error);
-    return { success: false, error: 'The email could not be sent. Please try again later.' };
+    return { success: false, error: tErrors('emailFailed') };
   }
 }
 
@@ -134,8 +149,9 @@ export async function requestPasswordReset(_prevState: ActionState, formData: Fo
 export async function resetPassword(_prevState: ActionState, formData: FormData): Promise<ActionResult> {
   const token = String(formData.get('token') ?? '');
   const password = String(formData.get('password') ?? '');
-  const passwordError = getPasswordError(password, String(formData.get('confirmPassword') ?? ''));
+  const passwordError = await getPasswordErrorMessage(password, String(formData.get('confirmPassword') ?? ''));
   if (passwordError) return { success: false, error: passwordError };
+  const t = await getActionTranslations('Errors');
 
   await dbConnect();
   // Deleting the token right away makes sure a link can only be used once
@@ -143,7 +159,7 @@ export async function resetPassword(_prevState: ActionState, formData: FormData)
     tokenHash: hashToken(token),
     expiresAt: { $gt: new Date() },
   });
-  if (!resetToken) return { success: false, error: 'This link is invalid or has expired. Please request a new one.' };
+  if (!resetToken) return { success: false, error: t('resetLinkInvalid') };
 
   const user = await (
     await getUsersCollection()
@@ -154,7 +170,7 @@ export async function resetPassword(_prevState: ActionState, formData: FormData)
     { returnDocument: 'after' },
   );
   await PasswordResetToken.deleteMany({ userId: resetToken.userId });
-  if (!user) return { success: false, error: 'This account no longer exists' };
+  if (!user) return { success: false, error: t('accountGone') };
 
   return signInWithCredentials(user.email, password);
 }

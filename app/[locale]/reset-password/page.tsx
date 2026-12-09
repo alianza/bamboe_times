@@ -1,7 +1,9 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import { io } from 'next/cache';
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
 import { CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { buttonVariants } from '@/components/ui/button';
@@ -9,7 +11,10 @@ import AuthCard, { authLinkClassName } from '@/appComponents/layout/AuthCard';
 import ResetPasswordForm from '@/appComponents/forms/ResetPasswordForm';
 import { isResetTokenValid } from '@/lib/data/passwordReset';
 
-export const metadata: Metadata = { title: 'Choose a new password' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Auth.resetPassword');
+  return { title: t('metaTitle') };
+}
 
 type ResetPasswordSearchParams = Promise<{ token?: string }>;
 
@@ -18,11 +23,12 @@ async function ResetPasswordContent({ searchParams }: { searchParams: ResetPassw
   await io();
 
   if (!token || !(await isResetTokenValid(token))) {
+    const t = await getTranslations('Auth.resetPassword');
     return (
       <CardContent className="flex flex-col gap-3 text-center">
-        <p className="text-sm text-muted-foreground">This link is invalid or has expired.</p>
+        <p className="text-sm text-muted-foreground">{t('invalidLink')}</p>
         <Link href="/forgot-password" className={buttonVariants()}>
-          Request a new link
+          {t('requestNewLink')}
         </Link>
       </CardContent>
     );
@@ -36,13 +42,15 @@ async function ResetPasswordContent({ searchParams }: { searchParams: ResetPassw
 }
 
 export default function ResetPasswordPage({ searchParams }: { searchParams: ResetPasswordSearchParams }) {
+  const t = useTranslations('Auth.resetPassword');
+
   return (
     <AuthCard
-      title="Choose a new password"
-      description="After saving you're signed in right away."
+      title={t('title')}
+      description={t('description')}
       footer={
         <Link href="/login" className={authLinkClassName}>
-          Back to sign in
+          {t('backToSignIn')}
         </Link>
       }
     >

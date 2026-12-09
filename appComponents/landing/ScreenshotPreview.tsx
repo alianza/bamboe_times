@@ -1,4 +1,5 @@
 import Image, { type StaticImageData } from 'next/image';
+import { useTranslations } from 'next-intl';
 import { Maximize2Icon } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -15,10 +16,12 @@ const variants = [
 ] as const;
 
 export default function ScreenshotPreview({ screenshots, screen, alt }: ScreenshotPreviewProps) {
+  const t = useTranslations('Landing.screenshot');
+
   return (
     <Dialog>
       <DialogTrigger
-        aria-label={`Enlarge ${screen} screenshot`}
+        aria-label={t('enlarge', { screen })}
         className="group relative mt-auto block aspect-video cursor-zoom-in overflow-hidden rounded-xl border focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         {variants.map(({ theme, className }) => (

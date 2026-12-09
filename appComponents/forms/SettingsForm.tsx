@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import FormField from '@/appComponents/common/FormField';
@@ -8,22 +9,27 @@ import SubmitButton from '@/appComponents/common/SubmitButton';
 import { useActionToast } from '@/lib/customHooks';
 import { updateSettings } from '@/lib/actions/settings';
 import { centsToInput } from '@/lib/commonUtils';
-import { REPORT_INTERVAL_LABELS, REPORT_INTERVALS_ENUM } from '@/models/constants/reportIntervals';
+import { useFormatters } from '@/lib/formatters';
+import { REPORT_INTERVALS_ENUM } from '@/models/constants/reportIntervals';
 import { THEME_COLOR_OPTIONS } from '@/models/constants/themeColors';
 import type { SettingsData } from '@/lib/types';
-
-const WEEK_START_ITEMS = [
-  { value: '1', label: 'Monday' },
-  { value: '0', label: 'Sunday' },
-];
-
-const REPORT_INTERVAL_ITEMS = REPORT_INTERVALS_ENUM.map((value) => ({ value, label: REPORT_INTERVAL_LABELS[value] }));
-
-const THEME_COLOR_ITEMS = THEME_COLOR_OPTIONS.map(({ value, label }) => ({ value, label }));
 
 function SettingsForm({ settings }: { settings: SettingsData }) {
   const [state, formAction, isPending] = useActionState(updateSettings, null);
   useActionToast(state);
+  const t = useTranslations('Settings.form');
+  const tCommon = useTranslations('Common');
+  const f = useFormatters();
+  // 2024-01-01 is a Monday, 2024-01-07 a Sunday
+  const weekStartItems = [
+    { value: '1', label: f.date(new Date(2024, 0, 1), 'EEEE') },
+    { value: '0', label: f.date(new Date(2024, 0, 7), 'EEEE') },
+  ];
+  const reportIntervalItems = REPORT_INTERVALS_ENUM.map((value) => ({
+    value,
+    label: tCommon(`reportInterval.${value}`),
+  }));
+  const themeColorItems = THEME_COLOR_OPTIONS.map(({ value }) => ({ value, label: tCommon(`themeColor.${value}`) }));
   // Controlled: saving re-renders with new settings, and Base UI doesn't allow a changing defaultValue
   const [reportInterval, setReportInterval] = useState(settings.reportInterval);
   const [weekStartsOn, setWeekStartsOn] = useState(String(settings.weekStartsOn));
@@ -32,9 +38,9 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
   return (
     <form action={formAction} className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-2 text-sm font-semibold">Earnings</legend>
+        <legend className="mb-2 text-sm font-semibold">{t('earnings')}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="hourlyRate" label="Hourly rate (€)" hint="Used for new hour entries">
+          <FormField id="hourlyRate" label={t('hourlyRate')} hint={t('hourlyRateHint')}>
             <Input
               id="hourlyRate"
               name="hourlyRate"
@@ -44,7 +50,7 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
               placeholder="15,50"
             />
           </FormField>
-          <FormField id="defaultCutPercent" label="Default cut (%)" hint="Your share of the treatment amount">
+          <FormField id="defaultCutPercent" label={t('defaultCut')} hint={t('defaultCutHint')}>
             <Input
               id="defaultCutPercent"
               name="defaultCutPercent"
@@ -60,9 +66,9 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-2 text-sm font-semibold">Reports</legend>
+        <legend className="mb-2 text-sm font-semibold">{t('reports')}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="displayName" label="Your name" hint="Shown in the reports you send">
+          <FormField id="displayName" label={t('displayName')} hint={t('displayNameHint')}>
             <Input
               id="displayName"
               name="displayName"
@@ -71,10 +77,10 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
               autoComplete="name"
             />
           </FormField>
-          <FormField id="employerName" label="Employer name">
+          <FormField id="employerName" label={t('employerName')}>
             <Input id="employerName" name="employerName" type="text" defaultValue={settings.employerName} />
           </FormField>
-          <FormField id="employerPhone" label="Employer WhatsApp number" hint="E.g. 06 12345678 or +31 6 12345678">
+          <FormField id="employerPhone" label={t('employerPhone')} hint={t('employerPhoneHint')}>
             <Input
               id="employerPhone"
               name="employerPhone"
@@ -83,10 +89,10 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
               defaultValue={settings.employerPhone}
             />
           </FormField>
-          <FormField id="reportInterval" label="Report period" hint="How often you send a report and ask to be paid">
+          <FormField id="reportInterval" label={t('reportInterval')} hint={t('reportIntervalHint')}>
             <Select
               name="reportInterval"
-              items={REPORT_INTERVAL_ITEMS}
+              items={reportIntervalItems}
               value={reportInterval}
               onValueChange={(value) => value && setReportInterval(value)}
             >
@@ -94,7 +100,7 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {REPORT_INTERVAL_ITEMS.map(({ value, label }) => (
+                {reportIntervalItems.map(({ value, label }) => (
                   <SelectItem key={value} value={value}>
                     {label}
                   </SelectItem>
@@ -102,10 +108,10 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
               </SelectContent>
             </Select>
           </FormField>
-          <FormField id="weekStartsOn" label="Week starts on">
+          <FormField id="weekStartsOn" label={t('weekStartsOn')}>
             <Select
               name="weekStartsOn"
-              items={WEEK_START_ITEMS}
+              items={weekStartItems}
               value={weekStartsOn}
               onValueChange={(value) => value && setWeekStartsOn(value)}
             >
@@ -113,7 +119,7 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {WEEK_START_ITEMS.map(({ value, label }) => (
+                {weekStartItems.map(({ value, label }) => (
                   <SelectItem key={value} value={value}>
                     {label}
                   </SelectItem>
@@ -125,11 +131,11 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-2 text-sm font-semibold">Appearance</legend>
-        <FormField id="themeColor" label="Main theme color" hint="Changes buttons and other primary accents">
+        <legend className="mb-2 text-sm font-semibold">{t('appearance')}</legend>
+        <FormField id="themeColor" label={t('themeColor')} hint={t('themeColorHint')}>
           <Select
             name="themeColor"
-            items={THEME_COLOR_ITEMS}
+            items={themeColorItems}
             value={themeColor}
             onValueChange={(value) => value && setThemeColor(value)}
           >
@@ -137,10 +143,14 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {THEME_COLOR_OPTIONS.map(({ value, label, swatch }) => (
+              {THEME_COLOR_OPTIONS.map(({ value, swatch }) => (
                 <SelectItem key={value} value={value}>
-                  <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ backgroundColor: swatch }} />
-                  {label}
+                  <span
+                    aria-hidden="true"
+                    className="size-3 shrink-0 rounded-full"
+                    style={{ backgroundColor: swatch }}
+                  />
+                  {tCommon(`themeColor.${value}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -149,7 +159,7 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
       </fieldset>
 
       <SubmitButton pending={isPending} className="self-start">
-        Save settings
+        {t('save')}
       </SubmitButton>
     </form>
   );

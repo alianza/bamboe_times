@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import FormField from '@/appComponents/common/FormField';
 import FormError from '@/appComponents/common/FormError';
@@ -13,11 +14,12 @@ function SignUpForm() {
   // Controlled, so the values are kept when the sign up fails
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const t = useTranslations('Auth.form');
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <FormError message={state?.success === false ? state.error : null} />
-      <FormField id="name" label="Name">
+      <FormField id="name" label={t('name')}>
         <Input
           id="name"
           name="name"
@@ -27,7 +29,7 @@ function SignUpForm() {
           onChange={(e) => setName(e.target.value)}
         />
       </FormField>
-      <FormField id="email" label="Email" required>
+      <FormField id="email" label={t('email')} required>
         <Input
           id="email"
           name="email"
@@ -38,7 +40,7 @@ function SignUpForm() {
           onChange={(e) => setEmail(e.target.value)}
         />
       </FormField>
-      <FormField id="password" label="Password" hint={`At least ${PASSWORD_MIN_LENGTH} characters`} required>
+      <FormField id="password" label={t('password')} hint={t('passwordHint', { min: PASSWORD_MIN_LENGTH })} required>
         <Input
           id="password"
           name="password"
@@ -48,7 +50,7 @@ function SignUpForm() {
           required
         />
       </FormField>
-      <FormField id="confirmPassword" label="Repeat password" required>
+      <FormField id="confirmPassword" label={t('repeatPassword')} required>
         <Input
           id="confirmPassword"
           name="confirmPassword"
@@ -59,7 +61,7 @@ function SignUpForm() {
         />
       </FormField>
       <SubmitButton pending={isPending} className="w-full">
-        Create account
+        {t('createAccount')}
       </SubmitButton>
     </form>
   );

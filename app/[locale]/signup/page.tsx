@@ -1,21 +1,28 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
 import { CardContent } from '@/components/ui/card';
 import AuthCard, { authLinkClassName } from '@/appComponents/layout/AuthCard';
 import SignUpForm from '@/appComponents/forms/SignUpForm';
 
-export const metadata: Metadata = { title: 'Sign up' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Auth.signup');
+  return { title: t('metaTitle') };
+}
 
 export default function SignUpPage() {
+  const t = useTranslations('Auth.signup');
+
   return (
     <AuthCard
-      title="Create an account"
-      description="Sign up with your email address and a password."
+      title={t('title')}
+      description={t('description')}
       footer={
         <>
-          Already have an account?&nbsp;
+          {t('haveAccount')}&nbsp;
           <Link href="/login" className={authLinkClassName}>
-            Sign in
+            {t('signIn')}
           </Link>
         </>
       }

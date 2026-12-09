@@ -1,9 +1,16 @@
 'use server';
 
 import { isValidObjectId } from 'mongoose';
-import { redirect } from 'next/navigation';
 import dbConnect from '../dbConnect';
-import { getErrorMessage, requireAuth, updateUserData } from '../serverUtils';
+import {
+  AppError,
+  getActionLocale,
+  getActionTranslations,
+  getErrorMessage,
+  requireAuth,
+  updateUserData,
+} from '../serverUtils';
+import { redirect } from '@/i18n/navigation';
 import { isDateKey } from '../commonUtils';
 import { recalcStatement } from '../statementUtils';
 import Entry from '@/models/Entry';
@@ -22,8 +29,8 @@ export async function createStatement(_prevState: ActionState, formData: FormDat
   try {
     const from = formData.get('from');
     const to = formData.get('to');
-    if (!isDateKey(from) || !isDateKey(to)) throw new Error('Please select a valid period');
-    if (from > to) throw new Error('The start of the period must be before the end');
+    if (!isDateKey(from) || !isDateKey(to)) throw new AppError('periodInvalid');
+    if (from > to) throw new AppError('periodOrder');
 
     const { connection } = await dbConnect();
     statementId = await connection.transaction(async (session) => {
@@ -38,11 +45,11 @@ export async function createStatement(_prevState: ActionState, formData: FormDat
     });
   } catch (error) {
     console.error(error);
-    return { success: false, error: getErrorMessage(error) };
+    return { success: false, error: await getErrorMessage(error) };
   }
 
   updateUserData(authQuery.userId, 'statements', 'entries');
-  redirect(`/statements/${statementId}`);
+  return redirect({ href: `/statements/${statementId}`, locale: await getActionLocale() });
 }
 
 /**
@@ -52,12 +59,12 @@ export async function syncStatement(id: string): Promise<ActionResult> {
   const { authQuery } = await requireAuth();
 
   try {
-    if (!isValidObjectId(id)) throw new Error('Statement not found');
+    if (!isValidObjectId(id)) throw new AppError('statementNotFound');
     const { connection } = await dbConnect();
     const modifiedCount = await connection.transaction(async (session) => {
       const statement = await Statement.findOne({ _id: id, ...authQuery }).session(session);
-      if (!statement) throw new Error('Statement not found');
-      if (statement.status !== STATEMENT_STATUSES.draft) throw new Error('Only draft statements can be changed');
+      if (!statement) throw new AppError('statementNotFound');
+      if (statement.status !== STATEMENT_STATUSES.draft) throw new AppError('onlyDraftsChangeable');
 
       const { modifiedCount } = await Entry.updateMany(
         { ...authQuery, date: { $gte: statement.periodStart, $lte: statement.periodEnd }, statementId: null },
@@ -69,18 +76,13 @@ export async function syncStatement(id: string): Promise<ActionResult> {
     });
 
     updateUserData(authQuery.userId, 'statements', 'entries');
-    return { success: true, message: `Added ${modifiedCount} entr${modifiedCount === 1 ? 'y' : 'ies'}` };
+    const t = await getActionTranslations('Actions');
+    return { success: true, message: t('entriesAdded', { count: modifiedCount }) };
   } catch (error) {
     console.error(error);
-    return { success: false, error: getErrorMessage(error) };
+    return { success: false, error: await getErrorMessage(error) };
   }
 }
-
-const STATUS_MESSAGES: Record<StatementStatus, string> = {
-  draft: 'Statement reverted to draft',
-  sent: 'Statement marked as sent',
-  paid: 'Statement marked as paid 🎉',
-};
 
 /**
  * Move a statement to another status (draft -> sent -> paid, or back)
@@ -89,14 +91,14 @@ export async function setStatementStatus(id: string, status: StatementStatus): P
   const { authQuery } = await requireAuth();
 
   try {
-    if (!isValidObjectId(id)) throw new Error('Statement not found');
+    if (!isValidObjectId(id)) throw new AppError('statementNotFound');
     const { connection } = await dbConnect();
     await connection.transaction(async (session) => {
       const statement = await Statement.findOne({ _id: id, ...authQuery }).session(session);
-      if (!statement) throw new Error('Statement not found');
+      if (!statement) throw new AppError('statementNotFound');
 
       const allowed: readonly StatementStatus[] = STATEMENT_TRANSITIONS[statement.status];
-      if (!allowed.includes(status)) throw new Error(`A ${statement.status} statement cannot be marked as ${status}`);
+      if (!allowed.includes(status)) throw new AppError('statusTransition', { from: statement.status, to: status });
 
       if (status === STATEMENT_STATUSES.draft) statement.sentAt = null;
       if (status === STATEMENT_STATUSES.sent && statement.status === STATEMENT_STATUSES.draft)
@@ -109,10 +111,11 @@ export async function setStatementStatus(id: string, status: StatementStatus): P
     });
 
     updateUserData(authQuery.userId, 'statements');
-    return { success: true, message: STATUS_MESSAGES[status] };
+    const t = await getActionTranslations('Actions');
+    return { success: true, message: t('statusChanged', { status }) };
   } catch (error) {
     console.error(error);
-    return { success: false, error: getErrorMessage(error) };
+    return { success: false, error: await getErrorMessage(error) };
   }
 }
 
@@ -123,12 +126,12 @@ export async function deleteStatement(id: string): Promise<ActionResult> {
   const { authQuery } = await requireAuth();
 
   try {
-    if (!isValidObjectId(id)) throw new Error('Statement not found');
+    if (!isValidObjectId(id)) throw new AppError('statementNotFound');
     const { connection } = await dbConnect();
     const modifiedCount = await connection.transaction(async (session) => {
       const statement = await Statement.findOne({ _id: id, ...authQuery }).session(session);
-      if (!statement) throw new Error('Statement not found');
-      if (statement.status !== STATEMENT_STATUSES.draft) throw new Error('Only draft statements can be deleted');
+      if (!statement) throw new AppError('statementNotFound');
+      if (statement.status !== STATEMENT_STATUSES.draft) throw new AppError('onlyDraftsDeletable');
 
       const { modifiedCount } = await Entry.updateMany(
         { ...authQuery, statementId: statement._id },
@@ -141,11 +144,11 @@ export async function deleteStatement(id: string): Promise<ActionResult> {
     console.info(`Deleted statement ${id}, released ${modifiedCount} entr${modifiedCount === 1 ? 'y' : 'ies'}`);
   } catch (error) {
     console.error(error);
-    return { success: false, error: getErrorMessage(error) };
+    return { success: false, error: await getErrorMessage(error) };
   }
 
   updateUserData(authQuery.userId, 'statements', 'entries');
-  redirect('/statements');
+  return redirect({ href: '/statements', locale: await getActionLocale() });
 }
 
 /**
@@ -160,15 +163,16 @@ export async function updateStatementNote(
   const { authQuery } = await requireAuth();
 
   try {
-    if (!isValidObjectId(id)) throw new Error('Statement not found');
+    if (!isValidObjectId(id)) throw new AppError('statementNotFound');
     const note = formData.get('note')?.toString().trim() || null;
     const statement = await Statement.findOneAndUpdate({ _id: id, ...authQuery }, { note }, { runValidators: true });
-    if (!statement) throw new Error('Statement not found');
+    if (!statement) throw new AppError('statementNotFound');
 
     updateUserData(authQuery.userId, 'statements');
-    return { success: true, message: 'Note saved' };
+    const t = await getActionTranslations('Actions');
+    return { success: true, message: t('noteSaved') };
   } catch (error) {
     console.error(error);
-    return { success: false, error: getErrorMessage(error) };
+    return { success: false, error: await getErrorMessage(error) };
   }
 }

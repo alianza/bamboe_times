@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
 import type { Metadata } from 'next';
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
 import { CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
@@ -11,22 +13,23 @@ import PasswordSignInForm from '@/appComponents/forms/PasswordSignInForm';
 import { signInWithDevLogin, signInWithGoogle } from '@/lib/actions/auth';
 import { devLoginEnabled } from '@/auth';
 
-export const metadata: Metadata = { title: 'Sign in' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Auth.login');
+  return { title: t('metaTitle') };
+}
 
-const ERROR_MESSAGES: Record<string, string> = {
-  OAuthAccountNotLinked: 'This email already has an account with a password. Please sign in with your password.',
-  AccessDenied: 'Access denied.',
-};
+const ERROR_KEYS = {
+  OAuthAccountNotLinked: 'oauthAccountNotLinked',
+  AccessDenied: 'accessDenied',
+} as const;
 
 type LoginSearchParams = Promise<{ error?: string }>;
 
 async function LoginError({ searchParams }: { searchParams: LoginSearchParams }) {
   const { error } = await searchParams;
-  return (
-    <FormError
-      message={error ? (ERROR_MESSAGES[error] ?? 'Something went wrong while signing in. Please try again.') : null}
-    />
-  );
+  const t = await getTranslations('Auth.login.errors');
+  const errorKey = error && Object.hasOwn(ERROR_KEYS, error) ? ERROR_KEYS[error as keyof typeof ERROR_KEYS] : 'generic';
+  return <FormError message={error ? t(errorKey) : null} />;
 }
 function GoogleIcon() {
   return (
@@ -49,19 +52,21 @@ function GoogleIcon() {
 }
 
 export default function LoginPage({ searchParams }: { searchParams: LoginSearchParams }) {
+  const t = useTranslations('Auth.login');
+
   return (
     <AuthCard
-      description="Register your hours & treatments and report your earnings."
+      description={t('description')}
       footer={
         <div className="space-y-2 text-center">
           <p>
-            No account yet?{' '}
+            {t('noAccount')}{' '}
             <Link href="/signup" className={authLinkClassName}>
-              Sign up
+              {t('signUp')}
             </Link>
           </p>
           <Link href="/#sample" className={authLinkClassName}>
-            Try the sample without signing in
+            {t('trySample')}
           </Link>
         </div>
       }
@@ -73,20 +78,20 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
         <PasswordSignInForm />
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <Separator className="flex-1" />
-          or
+          {t('or')}
           <Separator className="flex-1" />
         </div>
         <form action={signInWithGoogle}>
           <SubmitButton variant="outline" className="w-full">
             <GoogleIcon />
-            Continue with Google
+            {t('continueWithGoogle')}
           </SubmitButton>
         </form>
         {devLoginEnabled && (
           <form action={signInWithDevLogin} className="flex flex-col gap-2 rounded-md border border-dashed p-3">
-            <p className="text-xs text-muted-foreground">Local development only</p>
-            <Input name="email" type="email" required defaultValue="demo@bamboe.local" aria-label="Dev email" />
-            <SubmitButton variant="secondary">Dev login</SubmitButton>
+            <p className="text-xs text-muted-foreground">{t('devOnly')}</p>
+            <Input name="email" type="email" required defaultValue="demo@bamboe.local" aria-label={t('devEmail')} />
+            <SubmitButton variant="secondary">{t('devLogin')}</SubmitButton>
           </form>
         )}
       </CardContent>

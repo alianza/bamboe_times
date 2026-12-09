@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
 import { ChevronLeftIcon, ChevronRightIcon, FilePlus2Icon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,29 +11,12 @@ import { StatusDot } from '@/appComponents/common/StatusBadge';
 import { useToday } from '@/hooks/use-today';
 import { CalendarDay, CalendarWeekdays } from './CalendarDay';
 import DayEditor from './DayEditor';
-import {
-  calcTotals,
-  formatCents,
-  formatDateKey,
-  formatHours,
-  formatPeriod,
-  formatShortRange,
-  getWeekNumber,
-  shiftMonth,
-  shiftPeriod,
-  sOrNoS,
-} from '@/lib/commonUtils';
-import { REPORT_INTERVAL_PERIOD_NAMES, REPORT_INTERVALS } from '@/models/constants/reportIntervals';
+import { calcTotals, getWeekNumber, shiftMonth, shiftPeriod } from '@/lib/commonUtils';
+import { useFormatters } from '@/lib/formatters';
+import { REPORT_INTERVALS } from '@/models/constants/reportIntervals';
 import type { DateKey, EntryData, EntryStatus, Period, ReportInterval, SettingsData } from '@/lib/types';
 
 const STATUS_ORDER: EntryStatus[] = ['unbilled', 'draft', 'sent', 'paid'];
-
-const STATUS_LEGEND_LABELS: Record<EntryStatus, string> = {
-  unbilled: 'Not reported',
-  draft: 'In draft report',
-  sent: 'Sent',
-  paid: 'Paid',
-};
 
 const monthLinkClass = buttonVariants({ variant: 'outline', size: 'icon-sm' });
 
@@ -52,13 +36,12 @@ const getDayStatus = (entries: EntryData[]) =>
 
 const inPeriod = (date: DateKey | null, { from, to }: Period) => !!date && date >= from && date <= to;
 
-/** E.g. "This week", "Last 2 weeks", "Next month" or just "Month" for other periods */
-function getPeriodTitle(period: Period, today: DateKey | null, interval: ReportInterval) {
-  const name = REPORT_INTERVAL_PERIOD_NAMES[interval];
-  if (inPeriod(today, period)) return interval === REPORT_INTERVALS.biweekly ? `These ${name}` : `This ${name}`;
-  if (inPeriod(today, shiftPeriod(period, 1, interval))) return `Last ${name}`;
-  if (inPeriod(today, shiftPeriod(period, -1, interval))) return `Next ${name}`;
-  return name[0].toUpperCase() + name.slice(1);
+/** Which title the period gets, e.g. "This week", "Last 2 weeks", "Next month" or just "Month" for other periods */
+function getPeriodTitleKey(period: Period, today: DateKey | null, interval: ReportInterval) {
+  if (inPeriod(today, period)) return 'current';
+  if (inPeriod(today, shiftPeriod(period, 1, interval))) return 'last';
+  if (inPeriod(today, shiftPeriod(period, -1, interval))) return 'next';
+  return 'other';
 }
 
 type MonthCalendarProps = {
@@ -71,11 +54,12 @@ type MonthCalendarProps = {
 };
 
 function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCalendarProps) {
+  const t = useTranslations('Calendar.month');
+  const f = useFormatters();
   const today = useToday();
   const [selectedDate, setSelectedDate] = useState<DateKey | null>(null);
   const interval = settings.reportInterval;
   const monthly = interval === REPORT_INTERVALS.monthly;
-  const periodName = REPORT_INTERVAL_PERIOD_NAMES[interval];
 
   // The period shown in the summary; defaults to the current period, or the first period of other months
   const [pickedPeriodStart, setPickedPeriodStart] = useState<DateKey | null>(null);
@@ -103,27 +87,32 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <h1 className="mr-auto text-xl font-semibold">{formatDateKey(`${monthKey}-01`, 'MMMM yyyy')}</h1>
+        <h1 className="mr-auto text-xl font-semibold">{f.dateKey(`${monthKey}-01`, 'MMMM yyyy')}</h1>
         {today && !today.startsWith(monthKey) && (
           <Link
             prefetch
             href={`/calendar?month=${today.slice(0, 7)}`}
             className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
-            <PendingLabel>Today</PendingLabel>
+            <PendingLabel>{t('today')}</PendingLabel>
           </Link>
         )}
         <Link
           prefetch
           href={`/calendar?month=${shiftMonth(monthKey, -1)}`}
           className={monthLinkClass}
-          aria-label="Previous month"
+          aria-label={t('previousMonth')}
         >
           <PendingIcon>
             <ChevronLeftIcon />
           </PendingIcon>
         </Link>
-        <Link prefetch href={`/calendar?month=${shiftMonth(monthKey, 1)}`} className={monthLinkClass} aria-label="Next month">
+        <Link
+          prefetch
+          href={`/calendar?month=${shiftMonth(monthKey, 1)}`}
+          className={monthLinkClass}
+          aria-label={t('nextMonth')}
+        >
           <PendingIcon>
             <ChevronRightIcon />
           </PendingIcon>
@@ -138,12 +127,12 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
           const weekEntries = week.flatMap((date) => entriesByDate.get(date) ?? []);
           const weekNumber = getWeekNumber(week[0], settings.weekStartsOn);
           return (
-            <section key={week[0]} aria-label={`Week ${weekNumber}`}>
+            <section key={week[0]} aria-label={t('week', { number: weekNumber })}>
               <h2 className="flex items-baseline gap-2 px-1 pb-1 text-xs text-muted-foreground">
-                <span className="font-semibold text-foreground">Week {weekNumber}</span>
-                <span className="mr-auto">{formatShortRange(week[0], week[6])}</span>
+                <span className="font-semibold text-foreground">{t('week', { number: weekNumber })}</span>
+                <span className="mr-auto">{f.shortRange(week[0], week[6])}</span>
                 {weekEntries.length > 0 && (
-                  <span className="tabular-nums">{formatCents(calcTotals(weekEntries).totalCents)}</span>
+                  <span className="tabular-nums">{f.cents(calcTotals(weekEntries).totalCents)}</span>
                 )}
               </h2>
               <ul className="overflow-hidden rounded-xl border">
@@ -199,7 +188,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         {STATUS_ORDER.map((status) => (
           <span key={status} className="flex items-center gap-1.5">
             <StatusDot status={status} />
-            {STATUS_LEGEND_LABELS[status]}
+            {t(`legend.${status}`)}
           </span>
         ))}
       </div>
@@ -207,8 +196,8 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
       <Card>
         <CardHeader className="flex items-center gap-2">
           <div className="mr-auto">
-            <CardTitle>{getPeriodTitle(period, today, interval)}</CardTitle>
-            <CardDescription>{formatPeriod(period.from, period.to)}</CardDescription>
+            <CardTitle>{t(`periodTitle.${getPeriodTitleKey(period, today, interval)}`, { interval })}</CardTitle>
+            <CardDescription>{f.period(period.from, period.to)}</CardDescription>
           </div>
           {monthly ? (
             <>
@@ -216,7 +205,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
                 prefetch
                 href={`/calendar?month=${shiftMonth(monthKey, -1)}`}
                 className={monthLinkClass}
-                aria-label="Previous month"
+                aria-label={t('previousMonth')}
               >
                 <ChevronLeftIcon />
               </Link>
@@ -224,7 +213,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
                 prefetch
                 href={`/calendar?month=${shiftMonth(monthKey, 1)}`}
                 className={monthLinkClass}
-                aria-label="Next month"
+                aria-label={t('nextMonth')}
               >
                 <ChevronRightIcon />
               </Link>
@@ -234,7 +223,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
               <Button
                 variant="outline"
                 size="icon-sm"
-                aria-label={`Previous ${periodName}`}
+                aria-label={t('previousPeriod', { interval })}
                 disabled={!previousPeriod}
                 onClick={() => setPickedPeriodStart(previousPeriod?.from ?? null)}
               >
@@ -243,7 +232,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
               <Button
                 variant="outline"
                 size="icon-sm"
-                aria-label={`Next ${periodName}`}
+                aria-label={t('nextPeriod', { interval })}
                 disabled={!nextPeriod}
                 onClick={() => setPickedPeriodStart(nextPeriod?.from ?? null)}
               >
@@ -253,40 +242,40 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
           )}
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <Stat label={t('hours')} value={f.hours(periodTotals.totalHours)} sub={f.cents(periodTotals.hoursPayCents)} />
           <Stat
-            label="Hours"
-            value={formatHours(periodTotals.totalHours)}
-            sub={formatCents(periodTotals.hoursPayCents)}
-          />
-          <Stat
-            label="Treatments"
+            label={t('treatments')}
             value={String(periodTotals.treatmentCount)}
-            sub={formatCents(periodTotals.treatmentEarningsCents)}
+            sub={f.cents(periodTotals.treatmentEarningsCents)}
           />
-          <Stat label="Total" value={formatCents(periodTotals.totalCents)} />
+          <Stat label={t('total')} value={f.cents(periodTotals.totalCents)} />
           <div className="flex flex-col justify-center gap-1">
             <p className="text-xs text-muted-foreground">
               {!periodEntries.length
-                ? 'No entries'
+                ? t('noEntries')
                 : unbilledCount
-                  ? `${unbilledCount} not reported`
-                  : 'Everything reported'}
+                  ? t('notReported', { count: unbilledCount })
+                  : t('everythingReported')}
             </p>
             {unbilledCount > 0 && (
               <Link
                 href={`/reports/new?from=${period.from}&to=${period.to}`}
                 className={buttonVariants({ size: 'sm' })}
               >
-                <FilePlus2Icon /> Report {periodName}
+                <FilePlus2Icon /> {t('reportPeriod', { interval })}
               </Link>
             )}
           </div>
         </CardContent>
         {!monthly && (
           <CardFooter className="text-xs text-muted-foreground tabular-nums">
-            {formatDateKey(`${monthKey}-01`, 'MMMM')}: {formatHours(monthTotals.totalHours)} ·{' '}
-            {monthTotals.treatmentCount} treatment{sOrNoS(monthTotals.treatmentCount)} ·&nbsp;
-            <span className="font-medium text-foreground">{formatCents(monthTotals.totalCents)}</span>
+            {t.rich('monthSummary', {
+              month: f.dateKey(`${monthKey}-01`, 'MMMM'),
+              hours: f.hours(monthTotals.totalHours),
+              count: monthTotals.treatmentCount,
+              total: f.cents(monthTotals.totalCents),
+              b: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+            })}
           </CardFooter>
         )}
       </Card>

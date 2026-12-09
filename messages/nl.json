@@ -1,0 +1,536 @@
+{
+  "Actions": {
+    "entryAdded": "Registratie toegevoegd",
+    "entryUpdated": "Registratie bijgewerkt",
+    "entryDeleted": "Registratie verwijderd",
+    "settingsSaved": "Instellingen opgeslagen",
+    "entriesAdded": "{count, plural, one {# registratie} other {# registraties}} toegevoegd",
+    "statusChanged": "{status, select, draft {Overzicht teruggezet naar concept} sent {Overzicht gemarkeerd als verzonden} other {Overzicht gemarkeerd als betaald 🎉}}",
+    "noteSaved": "Notitie opgeslagen"
+  },
+  "ResetEmail": {
+    "sent": "Als er een account is voor {email}, ontvang je een e-mail met een link om een nieuw wachtwoord te kiezen.",
+    "subject": "Stel je Bamboe Times-wachtwoord opnieuw in",
+    "greeting": "Hoi {name},",
+    "openLink": "Open deze link om een nieuw wachtwoord te kiezen:",
+    "linkText": "Kies een nieuw wachtwoord voor Bamboe Times",
+    "validity": "De link is 1 uur geldig. Heb je hier niet om gevraagd? Dan kun je deze e-mail negeren."
+  },
+  "Calendar": {
+    "metaTitle": "Kalender",
+    "setRatesHint": "Stel eerst je uurtarief en aandeel in bij de instellingen, dan worden ze automatisch ingevuld.",
+    "day": {
+      "treatmentCount": "{count, plural, one {# behandeling} other {# behandelingen}}"
+    },
+    "month": {
+      "today": "Vandaag",
+      "previousMonth": "Vorige maand",
+      "nextMonth": "Volgende maand",
+      "week": "Week {number}",
+      "legend": {
+        "unbilled": "Open",
+        "draft": "In conceptoverzicht",
+        "sent": "Verzonden",
+        "paid": "Betaald"
+      },
+      "periodTitle": {
+        "current": "{interval, select, weekly {Deze week} biweekly {Deze 2 weken} other {Deze maand}}",
+        "last": "{interval, select, weekly {Vorige week} biweekly {Vorige 2 weken} other {Vorige maand}}",
+        "next": "{interval, select, weekly {Volgende week} biweekly {Volgende 2 weken} other {Volgende maand}}",
+        "other": "{interval, select, weekly {Week} biweekly {2 weken} other {Maand}}"
+      },
+      "previousPeriod": "{interval, select, weekly {Vorige week} biweekly {Vorige 2 weken} other {Vorige maand}}",
+      "nextPeriod": "{interval, select, weekly {Volgende week} biweekly {Volgende 2 weken} other {Volgende maand}}",
+      "hours": "Uren",
+      "treatments": "Behandelingen",
+      "total": "Totaal",
+      "noEntries": "Geen registraties",
+      "notReported": "{count} open",
+      "everythingReported": "Alles doorgegeven",
+      "reportPeriod": "{interval, select, weekly {Week doorgeven} biweekly {2 weken doorgeven} other {Maand doorgeven}}",
+      "monthSummary": "{month}: {hours} · {count, plural, one {# behandeling} other {# behandelingen}} · <b>{total}</b>"
+    },
+    "dayEditor": {
+      "treatment": "Behandeling",
+      "hours": "Uren",
+      "locked": "Vergrendeld: al verzonden of betaald",
+      "editEntry": "Registratie bewerken",
+      "deleteEntry": "Registratie verwijderen",
+      "deleteTitle": "Registratie verwijderen?",
+      "deleteDescription": "Dit kan niet ongedaan worden gemaakt.",
+      "delete": "Verwijderen",
+      "total": "Totaal {amount}",
+      "noEntries": "Nog geen registraties",
+      "addEntry": "Registratie toevoegen"
+    },
+    "entryForm": {
+      "hours": "Uren",
+      "treatment": "Behandeling",
+      "duration": "Duur",
+      "startEnd": "Begin–eind",
+      "hoursHint": "Bijv. 4, 3,5 of 3:30",
+      "start": "Begin",
+      "end": "Eind",
+      "breakMinutes": "Pauze (min)",
+      "removeBreak": "Pauze verwijderen",
+      "addBreak": "Pauze toevoegen",
+      "shiftDurationNextDay": "{duration}, eindigt de volgende dag",
+      "breakTooLong": "De pauze is langer dan de gewerkte tijd",
+      "endBeforeStartHint": "Een eindtijd vóór de begintijd betekent de volgende dag",
+      "hourlyRate": "Uurtarief (€)",
+      "description": "Omschrijving",
+      "descriptionHint": "Bijv. de naam van de hond of de behandeling",
+      "descriptionPlaceholder": "Bamboe – volledig trimmen",
+      "amount": "Bedrag (€)",
+      "amountHint": "Wat de klant heeft betaald",
+      "cutPercent": "Jouw aandeel (%)",
+      "note": "Notitie (optioneel)",
+      "earns": "Levert <b>{amount}</b> op",
+      "cancel": "Annuleren",
+      "save": "Opslaan",
+      "add": "Toevoegen"
+    }
+  },
+  "Landing": {
+    "metaDescription": "Houd je gewerkte uren en je aandeel in behandelingen bij, zie direct wat je verdiend hebt en stuur heldere overzichten. Probeer Bamboe Times zonder account.",
+    "nav": {
+      "ariaLabel": "Hoofdnavigatie",
+      "howItWorks": "Hoe het werkt",
+      "signIn": "Inloggen",
+      "openApp": "Open app"
+    },
+    "hero": {
+      "eyebrow": "Voor trimmers & salonmedewerkers",
+      "title": "Registreer je werk. <highlight>Weet wat je verdient.</highlight>",
+      "intro": "Werk je per uur, krijg je een aandeel in behandelingen, of allebei? Bamboe Times maakt van je werk een helder overzicht van je verdiensten dat je zo met je salon deelt.",
+      "trySample": "Probeer het voorbeeld",
+      "createAccount": "Account aanmaken",
+      "noAccountNeeded": "Geen account nodig om het voorbeeld te proberen.",
+      "previewLabel": "Interactieve preview van de app",
+      "openCalendar": "Open je kalender",
+      "signedIn": "Je bent ingelogd. Ga verder waar je gebleven was."
+    },
+    "benefits": {
+      "heading": "Minder administratie na je dienst",
+      "paidFaster": {
+        "title": "Sneller betaald",
+        "description": "Stuur een helder overzicht zodra de periode voorbij is, in plaats van je betaling op te houden terwijl je je uren bij elkaar optelt."
+      },
+      "organized": {
+        "title": "Je administratie op orde",
+        "description": "Uren, behandelingen en overzichten op één plek. Zie in één oogopslag wat nog een concept is, wat je verstuurd hebt en wat al betaald is."
+      },
+      "confident": {
+        "title": "Factureren zonder twijfel",
+        "description": "Controleer elke dienst, elk uurtarief en elk aandeel tegen het totaal van je overzicht voordat je er je factuur mee opstelt."
+      }
+    },
+    "steps": {
+      "heading": "Hoe het werkt",
+      "intro": "Deze desktopschermafbeeldingen tonen voorbeelddata. Klik op een afbeelding om hem te vergroten.",
+      "log": {
+        "title": "Registreer je werk",
+        "description": "Zet je uren of behandelingen in de kalender. Stel je vaste uurtarief of aandeel in, dan wordt dat automatisch voor je ingevuld.",
+        "screen": "Kalender op desktop",
+        "alt": "Een maandoverzicht met dagelijkse verdiensten en gekleurde statussen van overzichten."
+      },
+      "review": {
+        "title": "Controleer je verdiensten",
+        "description": "Bundel een week, twee weken of een maand in een conceptoverzicht. Controleer de registraties en het berekende totaal voordat je het deelt.",
+        "screen": "Conceptoverzicht van je verdiensten",
+        "alt": "Een conceptoverzicht met het verdiende bedrag, opties om te delen via WhatsApp en als pdf, en een gespecificeerde lijst met registraties."
+      },
+      "share": {
+        "title": "Delen en betaling volgen",
+        "description": "Deel je overzicht via WhatsApp of als pdf en markeer het daarna als verzonden of betaald, zodat je weet waar je nog achteraan moet.",
+        "screen": "Overzichtenlijst",
+        "alt": "De lijst met overzichten, met filters voor Concept, Verzonden en Betaald en een totaal van wat nog betaald moet worden."
+      }
+    },
+    "cta": {
+      "heading": "Begin bij je volgende dienst",
+      "description": "Registreer je eerste uren of behandeling en zie direct wat je verdiend hebt.",
+      "createAccount": "Account aanmaken",
+      "logShift": "Registreer je volgende dienst"
+    },
+    "screenshot": {
+      "enlarge": "Schermafbeelding vergroten: {screen}"
+    },
+    "sample": {
+      "title": "Een week in de salon",
+      "badge": "Voorbeelddata",
+      "tabsLabel": "Voorbeeldschermen",
+      "calendarTab": "Kalender",
+      "reportTab": "Overzicht",
+      "week": "Week {number}",
+      "noEntries": "Geen registraties",
+      "hoursAtRate": "{hours} à {rate}/u",
+      "treatmentCut": "Trimbehandeling · {percent}% van {gross}",
+      "sampleWeek": "Voorbeeldweek",
+      "viewReport": "Bekijk overzicht",
+      "hours": "Uren",
+      "treatments": "Behandelingen",
+      "total": "Totaal",
+      "earningsReport": "Overzicht van je verdiensten",
+      "reportStatus": "Status van het overzicht:",
+      "hoursPay": "Uurloon",
+      "hoursPayDetail": "{hours} à {rate} per uur",
+      "treatmentCommission": "Aandeel behandelingen",
+      "treatmentCommissionDetail": "{percent}% van {gross} aan behandelingen",
+      "totalEarnings": "Totaal verdiend",
+      "stagesLabel": "Stappen van het overzicht",
+      "markSent": "Markeer als verzonden",
+      "markPaid": "Markeer als betaald",
+      "resetReport": "Overzicht resetten"
+    }
+  },
+  "Auth": {
+    "login": {
+      "metaTitle": "Inloggen",
+      "description": "Registreer je uren & behandelingen en rapporteer je verdiensten.",
+      "noAccount": "Nog geen account?",
+      "signUp": "Account aanmaken",
+      "trySample": "Probeer het voorbeeld zonder in te loggen",
+      "or": "of",
+      "continueWithGoogle": "Doorgaan met Google",
+      "devOnly": "Alleen voor lokale ontwikkeling",
+      "devEmail": "Dev-e-mail",
+      "devLogin": "Dev-login",
+      "errors": {
+        "oauthAccountNotLinked": "Er bestaat al een account met dit e-mailadres en een wachtwoord. Log in met je wachtwoord.",
+        "accessDenied": "Toegang geweigerd.",
+        "generic": "Er ging iets mis bij het inloggen. Probeer het opnieuw."
+      }
+    },
+    "signup": {
+      "metaTitle": "Account aanmaken",
+      "title": "Account aanmaken",
+      "description": "Maak een account aan met je e-mailadres en een wachtwoord.",
+      "haveAccount": "Heb je al een account?",
+      "signIn": "Inloggen"
+    },
+    "forgotPassword": {
+      "metaTitle": "Wachtwoord vergeten",
+      "title": "Wachtwoord vergeten",
+      "description": "Vul je e-mailadres in, dan sturen we je een link om een nieuw wachtwoord te kiezen.",
+      "backToSignIn": "Terug naar inloggen"
+    },
+    "resetPassword": {
+      "metaTitle": "Kies een nieuw wachtwoord",
+      "title": "Kies een nieuw wachtwoord",
+      "description": "Na het opslaan ben je meteen ingelogd.",
+      "invalidLink": "Deze link is ongeldig of verlopen.",
+      "requestNewLink": "Vraag een nieuwe link aan",
+      "backToSignIn": "Terug naar inloggen"
+    },
+    "form": {
+      "name": "Naam",
+      "email": "E-mail",
+      "password": "Wachtwoord",
+      "repeatPassword": "Herhaal wachtwoord",
+      "newPassword": "Nieuw wachtwoord",
+      "repeatNewPassword": "Herhaal nieuw wachtwoord",
+      "passwordHint": "Minimaal {min} tekens",
+      "forgotPassword": "Wachtwoord vergeten?",
+      "signIn": "Inloggen",
+      "createAccount": "Account aanmaken",
+      "savePasswordAndSignIn": "Wachtwoord opslaan & inloggen",
+      "sendResetLink": "Stuur resetlink",
+      "checkEmail": "Check je e-mail"
+    }
+  },
+  "Metadata": {
+    "description": "Registreer je gewerkte uren & behandelingen, en geef je verdiensten door aan je werkgever."
+  },
+  "Common": {
+    "statementStatus": {
+      "unbilled": "Open",
+      "draft": "Concept",
+      "sent": "Verzonden",
+      "paid": "Betaald"
+    },
+    "reportInterval": {
+      "weekly": "Elke week",
+      "biweekly": "Elke 2 weken",
+      "monthly": "Elke maand"
+    },
+    "reportPeriodName": {
+      "weekly": "week",
+      "biweekly": "2 weken",
+      "monthly": "maand"
+    },
+    "themeColor": {
+      "teal": "Petrol",
+      "blue": "Blauw",
+      "violet": "Paars",
+      "rose": "Roze",
+      "orange": "Oranje",
+      "green": "Groen"
+    }
+  },
+  "ReportText": {
+    "title": "Werkoverzicht",
+    "titleWithName": "Werkoverzicht – {name}",
+    "period": "Periode: {period}",
+    "hours": "Uren",
+    "treatments": "Behandelingen",
+    "treatment": "Behandeling",
+    "hoursSubtotal": "Subtotaal: {hours} = {amount}",
+    "treatmentsSubtotal": "Subtotaal: {count, plural, one {# behandeling} other {# behandelingen}}, {gross} bruto = {amount}",
+    "total": "Totaal: {amount}"
+  },
+  "RangePicker": {
+    "presets": {
+      "lastWeek": "Vorige week",
+      "thisWeek": "Deze week",
+      "last2Weeks": "Afgelopen 2 weken",
+      "last2WeekPeriod": "Vorige periode van 2 weken",
+      "thisMonth": "Deze maand",
+      "lastMonth": "Vorige maand"
+    }
+  },
+  "Errors": {
+    "somethingWentWrong": "Er ging iets mis",
+    "invalidValue": "Ongeldige waarde voor {field}",
+    "authError": "Authenticatiefout. Log opnieuw in en probeer het nog eens.",
+    "notWholeCents": "Bedragen moeten een heel aantal centen zijn",
+    "dateRequired": "Datum is verplicht",
+    "invalidDateValue": "\"{value}\" is geen geldige datum",
+    "invalidEntryTypeValue": "\"{value}\" is geen geldig soort registratie",
+    "entryTypeRequired": "Soort registratie is verplicht",
+    "hoursMin": "Uren moeten meer dan 0 zijn",
+    "hoursMax": "Je kunt niet meer dan 24 uur op een dag werken",
+    "hourlyRateNegative": "Uurtarief kan niet negatief zijn",
+    "invalidStartTimeValue": "\"{value}\" is geen geldige begintijd",
+    "invalidEndTimeValue": "\"{value}\" is geen geldige eindtijd",
+    "breakNegative": "Pauze kan niet negatief zijn",
+    "breakNotWhole": "Pauze moet een heel aantal minuten zijn",
+    "descriptionTooLong": "Omschrijving is te lang",
+    "amountNegative": "Bedrag kan niet negatief zijn",
+    "cutMin": "Je aandeel moet minstens 0% zijn",
+    "cutMax": "Je aandeel kan niet meer dan 100% zijn",
+    "noteTooLong": "Notitie is te lang",
+    "hoursRequired": "Uren zijn verplicht",
+    "hourlyRateRequired": "Uurtarief is verplicht",
+    "shiftTimesRequired": "Vul zowel een begin- als een eindtijd in",
+    "amountRequired": "Bedrag is verplicht",
+    "cutRequired": "Je aandeel (%) is verplicht",
+    "invalidStatusValue": "\"{value}\" is geen geldige status",
+    "periodOrder": "Het begin van de periode moet voor het einde liggen",
+    "invalidPhoneValue": "\"{value}\" is geen geldig telefoonnummer",
+    "invalidWeekStartValue": "\"{value}\" is geen geldige begindag van de week",
+    "invalidReportIntervalValue": "\"{value}\" is geen geldige overzichtsfrequentie",
+    "invalidThemeColorValue": "\"{value}\" is geen geldige themakleur",
+    "entryLocked": "Deze registratie hoort bij een overzicht dat al {status, select, sent {verzonden} paid {betaald} other {afgerond}} is. Zet het overzicht terug naar concept om het te bewerken.",
+    "shiftTimesInvalid": "Vul een begin- en eindtijd in, bijv. 09:00 en 13:30",
+    "breakInvalid": "Vul de pauze in hele minuten in",
+    "breakTooLong": "De pauze is langer dan de gewerkte tijd",
+    "entryTypeInvalid": "Ongeldig soort registratie",
+    "dateInvalid": "Ongeldige datum",
+    "hoursInvalid": "Vul het aantal uren in, bijv. 4 of 3:30",
+    "hourlyRateInvalid": "Vul een geldig uurtarief in, bijv. 15,50",
+    "amountInvalid": "Vul een geldig bedrag in, bijv. 45 of 45,50",
+    "cutInvalid": "Vul een geldig percentage voor je aandeel in, bijv. 50",
+    "themeColorInvalid": "Kies een geldige themakleur",
+    "entryNotFound": "Registratie niet gevonden",
+    "statementNotFound": "Overzicht niet gevonden",
+    "periodInvalid": "Kies een geldige periode",
+    "noUnreportedEntries": "Er zijn geen open registraties in deze periode",
+    "onlyDraftsChangeable": "Alleen concepten kunnen worden gewijzigd",
+    "onlyDraftsDeletable": "Alleen concepten kunnen worden verwijderd",
+    "statusTransition": "{from, select, draft {Een concept} sent {Een verzonden overzicht} other {Een betaald overzicht}} kan niet als {to, select, draft {concept} sent {verzonden} other {betaald}} worden gemarkeerd",
+    "invalidEmail": "Vul een geldig e-mailadres in",
+    "wrongCredentials": "Onjuist e-mailadres of wachtwoord",
+    "emailTaken": "Er is al een account met dit e-mailadres. Log in, of gebruik \"Wachtwoord vergeten\" om een wachtwoord in te stellen.",
+    "emailFailed": "De e-mail kon niet worden verstuurd. Probeer het later opnieuw.",
+    "resetLinkInvalid": "Deze link is ongeldig of verlopen. Vraag een nieuwe aan.",
+    "accountGone": "Dit account bestaat niet meer",
+    "passwordTooShort": "Je wachtwoord moet minstens {min} tekens hebben",
+    "passwordTooLong": "Je wachtwoord mag niet langer zijn dan {max} tekens",
+    "passwordMismatch": "De wachtwoorden komen niet overeen"
+  },
+  "Nav": {
+    "calendar": "Kalender",
+    "newReport": "Nieuw overzicht",
+    "reports": "Overzichten",
+    "settings": "Instellingen",
+    "userMenu": {
+      "account": "Account",
+      "signedIn": "Ingelogd",
+      "theme": "Thema",
+      "light": "Licht",
+      "dark": "Donker",
+      "system": "Systeem",
+      "signOut": "Uitloggen",
+      "homePage": "Startpagina"
+    }
+  },
+  "Settings": {
+    "metaTitle": "Instellingen",
+    "title": "Instellingen",
+    "description": "Je tarieven worden gebruikt als standaard voor nieuwe registraties. Bestaande registraties veranderen niet.",
+    "language": {
+      "title": "Taal",
+      "description": "De taal van de app. Je keuze wordt onthouden op dit apparaat."
+    },
+    "form": {
+      "earnings": "Verdiensten",
+      "hourlyRate": "Uurtarief (€)",
+      "hourlyRateHint": "Voor nieuwe urenregistraties",
+      "defaultCut": "Standaard aandeel (%)",
+      "defaultCutHint": "Jouw aandeel in het bedrag van de behandeling",
+      "reports": "Overzichten",
+      "displayName": "Je naam",
+      "displayNameHint": "Staat in de overzichten die je verstuurt",
+      "employerName": "Naam werkgever",
+      "employerPhone": "WhatsApp-nummer werkgever",
+      "employerPhoneHint": "Bijv. 06 12345678 of +31 6 12345678",
+      "reportInterval": "Overzichtsperiode",
+      "reportIntervalHint": "Hoe vaak je een overzicht stuurt en om betaling vraagt",
+      "weekStartsOn": "Week begint op",
+      "appearance": "Weergave",
+      "themeColor": "Hoofdkleur",
+      "themeColorHint": "Verandert knoppen en andere accenten",
+      "save": "Instellingen opslaan"
+    }
+  },
+  "NotFound": {
+    "title": "Niet gevonden",
+    "description": "Deze pagina of dit overzicht bestaat niet (meer). Misschien is het verwijderd.",
+    "allReports": "Alle overzichten",
+    "goToCalendar": "Naar kalender",
+    "pageTitle": "Pagina niet gevonden",
+    "pageDescription": "Deze pagina bestaat niet.",
+    "goHome": "Naar Bamboe Times"
+  },
+  "RouteError": {
+    "title": "Er ging iets mis",
+    "description": "Deze pagina kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
+    "errorCode": "Foutcode: {digest}",
+    "retry": "Opnieuw proberen",
+    "goToCalendar": "Naar kalender"
+  },
+  "UI": {
+    "language": "Taal",
+    "confirm": "Bevestigen",
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "closeToast": "Melding sluiten",
+    "notifications": "Meldingen",
+    "loading": {
+      "calendar": "Kalender laden",
+      "form": "Formulier laden",
+      "reports": "Overzichten laden",
+      "report": "Overzicht laden",
+      "reportPeriod": "Overzichtsperiode laden"
+    }
+  },
+  "Statements": {
+    "metaTitle": "Overzichten",
+    "detailMetaTitle": "Overzicht",
+    "list": {
+      "title": "Overzichten",
+      "newReport": "Nieuw overzicht",
+      "awaitingPayment": "Wacht op betaling",
+      "sentReports": "{count, plural, one {# verzonden overzicht} other {# verzonden overzichten}}",
+      "notSentYet": "Nog niet verzonden",
+      "drafts": "{count, plural, one {# concept} other {# concepten}}",
+      "filterLabel": "Filter op status",
+      "all": "Alle",
+      "filterWithCount": "{label} ({count})",
+      "treatments": "{count, plural, one {# behandeling} other {# behandelingen}}",
+      "empty": "Nog geen overzichten."
+    },
+    "detail": {
+      "allReports": "Alle overzichten",
+      "created": "Aangemaakt {date}",
+      "sent": "verzonden {date}",
+      "paid": "betaald {date}",
+      "sendTo": "Versturen naar {name}",
+      "yourEmployer": "je werkgever",
+      "locked": "De registraties van dit overzicht zijn vergrendeld. Zet het terug naar concept om ze te bewerken.",
+      "entries": "Registraties",
+      "note": "Notitie",
+      "noteDescription": "Wordt toegevoegd aan de pdf"
+    },
+    "table": {
+      "date": "Datum",
+      "details": "Details",
+      "earned": "Verdiend",
+      "treatment": "Behandeling",
+      "hours": "Uren: {hours}",
+      "treatments": "Behandelingen: {count} ({gross} bruto)",
+      "total": "Totaal"
+    },
+    "noteForm": {
+      "placeholder": "Bijv. contant betaald, of een opmerking voor je werkgever",
+      "label": "Notitie",
+      "save": "Notitie opslaan"
+    },
+    "create": {
+      "button": "Overzicht maken"
+    },
+    "share": {
+      "didYouSend": "Heb je het overzicht verstuurd?",
+      "markAsSent": "Markeer als verzonden",
+      "copied": "Overzicht gekopieerd",
+      "copyFailed": "Kon het overzicht niet kopiëren",
+      "shareFailed": "Kon het overzicht niet delen",
+      "pdfFailed": "Kon de pdf niet maken",
+      "pdfTitle": "Werkoverzicht",
+      "fileName": "werkoverzicht-{from}-{to}.pdf",
+      "sharePdf": "Pdf delen",
+      "copyText": "Tekst kopiëren",
+      "share": "Delen"
+    },
+    "statusActions": {
+      "markAsSent": "Markeer als verzonden",
+      "deleteDraftTitle": "Dit concept verwijderen?",
+      "deleteDraftDescription": "De registraties blijven in je kalender staan en kun je aan een nieuw overzicht toevoegen.",
+      "delete": "Verwijderen",
+      "deleteDraft": "Concept verwijderen",
+      "markAsPaidTitle": "Markeren als betaald?",
+      "markAsPaidDescription": "Heb je {amount} voor deze periode ontvangen?",
+      "markAsPaidConfirm": "Ja, markeer als betaald",
+      "markAsPaid": "Markeer als betaald",
+      "backToDraft": "Terug naar concept",
+      "markAsNotPaidTitle": "Markeren als niet betaald?",
+      "markAsNotPaidDescription": "Het overzicht gaat terug naar verzonden, alsof de betaling nog niet is ontvangen.",
+      "markAsNotPaid": "Markeer als niet betaald"
+    },
+    "sync": {
+      "notice": "{count, plural, one {# nieuwe registratie in deze periode staat nog niet in dit overzicht.} other {# nieuwe registraties in deze periode staan nog niet in dit overzicht.}}",
+      "add": "Toevoegen aan overzicht"
+    },
+    "pdf": {
+      "title": "Werkoverzicht",
+      "documentTitle": "Werkoverzicht {from} - {to}",
+      "for": "Voor: {name}",
+      "period": "Periode: {period}",
+      "hours": "Uren",
+      "treatments": "Behandelingen",
+      "treatment": "Behandeling",
+      "date": "Datum",
+      "hoursTimesRate": "Uren × tarief",
+      "treatmentAmountCut": "Behandeling (bedrag × aandeel)",
+      "amount": "Bedrag",
+      "subtotal": "Subtotaal",
+      "treatmentsSubtotal": "{count, plural, one {# behandeling} other {# behandelingen}}, {gross} bruto",
+      "total": "Totaal",
+      "note": "Notitie"
+    }
+  },
+  "Reports": {
+    "metaTitle": "Nieuw overzicht",
+    "title": "Nieuw overzicht",
+    "description": "Kies een periode. Alle registraties daarin die nog niet in een overzicht staan, worden toegevoegd.",
+    "preview": "Voorbeeld",
+    "empty": "Er zijn geen open registraties in deze periode.",
+    "rangePicker": {
+      "custom": "Aangepast",
+      "cancel": "Annuleren",
+      "apply": "Toepassen",
+      "selectPeriod": "Kies een periode voor het overzicht"
+    }
+  }
+}

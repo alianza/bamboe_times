@@ -30,17 +30,17 @@ const TotalsSchema = new Schema<Totals>(
 
 const StatementSchema = new Schema<IStatement>(
   {
-    periodStart: { type: String, required: true, match: [DATE_KEY_REGEX, '"{VALUE}" is not a valid date'] },
-    periodEnd: { type: String, required: true, match: [DATE_KEY_REGEX, '"{VALUE}" is not a valid date'] },
+    periodStart: { type: String, required: true, match: [DATE_KEY_REGEX, 'invalidDateValue'] },
+    periodEnd: { type: String, required: true, match: [DATE_KEY_REGEX, 'invalidDateValue'] },
     totals: { type: TotalsSchema, required: true },
     status: {
       type: String,
-      enum: { values: STATEMENT_STATUSES_ENUM, message: '"{VALUE}" is not a valid status' },
+      enum: { values: STATEMENT_STATUSES_ENUM, message: 'invalidStatusValue' },
       default: STATEMENT_STATUSES.draft,
     },
     sentAt: { type: Date, default: null },
     paidAt: { type: Date, default: null },
-    note: { type: String, trim: true, maxlength: [500, 'Note is too long'] },
+    note: { type: String, trim: true, maxlength: [500, 'noteTooLong'] },
     userId: { type: String, required: [true, AUTH_ERROR_MESSAGE] },
   },
   { timestamps: true },
@@ -49,7 +49,7 @@ const StatementSchema = new Schema<IStatement>(
 StatementSchema.index({ userId: 1, status: 1, periodStart: -1 });
 
 StatementSchema.pre('validate', function () {
-  if (this.periodStart > this.periodEnd) throw new Error('The start of the period must be before the end');
+  if (this.periodStart > this.periodEnd) throw new Error('periodOrder');
 });
 
 export default (models?.Statement as Model<IStatement>) || model<IStatement>('Statement', StatementSchema);

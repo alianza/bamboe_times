@@ -25,6 +25,7 @@ in both the sample and the app, unless reduced motion is enabled.
 - [Auth.js v5](https://authjs.dev) (email & password or Google sign-in)
 - [Resend](https://resend.com) for password reset emails
 - [@react-pdf/renderer](https://react-pdf.org) for PDF reports
+- [next-intl](https://next-intl.dev) for English & Dutch
 - Installable as an app on your phone (web app manifest)
 
 ## Getting started
@@ -39,7 +40,7 @@ in both the sample and the app, unless reduced motion is enabled.
 
    | Variable                                | Where to get it                                                                                                                                                                                                               |
    | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `MONGODB_URI`                           | A MongoDB replica set or sharded cluster, such as free [MongoDB Atlas](https://cloud.mongodb.com). Report writes use transactions and do not support standalone MongoDB. |
+   | `MONGODB_URI`                           | A MongoDB replica set or sharded cluster, such as free [MongoDB Atlas](https://cloud.mongodb.com). Report writes use transactions and do not support standalone MongoDB.                                                      |
    | `AUTH_SECRET`                           | Run `npx auth secret`                                                                                                                                                                                                         |
    | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → OAuth client ID (web). Redirect URI: `http://localhost:3000/api/auth/callback/google` (+ production)                                              |
    | `RESEND_API_KEY` / `EMAIL_FROM`         | [Resend](https://resend.com/api-keys), for password reset emails. Without a verified domain, Resend only delivers to your own Resend account email. In development, emails (with their links) are also logged to the terminal |
@@ -66,17 +67,17 @@ uses the same `.localdb/` directory.
 
 ## Scripts
 
-| Script              | Description                                        |
-| ------------------- | -------------------------------------------------- |
-| `npm run dev`       | Start the development server                       |
+| Script              | Description                                                   |
+| ------------------- | ------------------------------------------------------------- |
+| `npm run dev`       | Start the development server                                  |
 | `npm run db`        | Start a local MongoDB replica set on port 27017 (`.localdb/`) |
-| `npm run db:seed`   | Replace the demo data of the (dev login) demo user |
-| `npm run build`     | Create a production build                          |
-| `npm start`         | Start the production server                        |
-| `npm test`          | Run the unit tests (Jest)                          |
-| `npm run lint`      | Lint with ESLint                                   |
-| `npm run typecheck` | Type check with TypeScript                         |
-| `npm run format`    | Format with Prettier                               |
+| `npm run db:seed`   | Replace the demo data of the (dev login) demo user            |
+| `npm run build`     | Create a production build                                     |
+| `npm start`         | Start the production server                                   |
+| `npm test`          | Run the unit tests (Jest)                                     |
+| `npm run lint`      | Lint with ESLint                                              |
+| `npm run typecheck` | Type check with TypeScript                                    |
+| `npm run format`    | Format with Prettier                                          |
 
 ## Deployment
 
@@ -90,17 +91,32 @@ area behind Android's gesture handle on browsers that support edge-to-edge rende
 gesture bar color.
 Toast notifications appear at the top on narrow screens to keep the bottom navigation clear.
 
+## Languages
+
+The app is available in English (`/calendar`) and Dutch (`/nl/calendar`). Users choose their language in **Settings** (or
+the globe picker on the home & auth pages);
+the choice is remembered in the `NEXT_LOCALE` cookie, so unprefixed URLs redirect to it. The locale is a root route
+segment (`app/[locale]`), read with `next/root-params`, so pages remain statically prerendered.
+
+- Texts live in `messages/en.json` and `messages/nl.json` (keys are type checked against the English file). Use
+  `useTranslations` / `getTranslations` in components and `getActionTranslations` (`lib/serverUtils.ts`) in Server Actions.
+- Format money, hours and dates with `useFormatters()` / `getFormatters()` (`lib/formatters.ts`), never directly.
+- Import `Link`, `redirect`, `useRouter` and `usePathname` from `@/i18n/navigation` so the locale is kept.
+- Model validation and action errors are message keys of the `Errors` namespace, translated by `getErrorMessage`.
+
 ## Project structure
 
 ```
-app/                 Routes. / is the public home page; (app)/ contains signed-in pages, including /calendar
+app/[locale]/        Routes. / is the public home page; (app)/ contains signed-in pages, including /calendar
+i18n/, messages/     Locale routing & navigation helpers; English & Dutch texts
 appComponents/       App specific components (calendar, statements, forms, layout, common)
 components/ui/       shadcn/ui components
 lib/actions/         Server Actions (all mutations)
 lib/data/            Server-only data access for Server Components
 lib/commonUtils.ts   Pure helpers shared by client & server (money, dates, totals, WhatsApp text)
+lib/formatters.ts    Locale-aware formatting of money, hours and dates
 models/              Mongoose models & constants
-auth.ts, proxy.ts    Auth.js setup; proxy.ts redirects signed-out users to /login from private routes
+auth.ts, proxy.ts    Auth.js setup; proxy.ts redirects signed-out users to /login and handles the locale
 ```
 
 All amounts are stored as integer cents. Each user only ever sees their own data: every query is filtered on the

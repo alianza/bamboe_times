@@ -1,17 +1,22 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
 import type { Metadata } from 'next';
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { ChevronRightIcon, FilePlus2Icon } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PendingLabel } from '@/appComponents/common/LinkPending';
 import StatusBadge from '@/appComponents/common/StatusBadge';
-import { STATEMENT_STATUS_LABELS, STATEMENT_STATUSES_ENUM } from '@/models/constants/statementStatuses';
+import { STATEMENT_STATUSES_ENUM } from '@/models/constants/statementStatuses';
 import { countStatementsByStatus, getStatements, isStatementStatus } from '@/lib/data/statements';
-import { formatCents, formatHours, formatPeriod, sOrNoS } from '@/lib/commonUtils';
+import { getFormatters } from '@/lib/serverUtils';
 import { StatementsSkeleton } from '@/appComponents/common/PageSkeletons';
 
-export const metadata: Metadata = { title: 'Reports' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Statements');
+  return { title: t('metaTitle') };
+}
 
 type StatementsSearchParams = Promise<{ status?: string }>;
 
@@ -31,10 +36,15 @@ async function StatementsSection({ searchParams }: { searchParams: StatementsSea
   const params = await searchParams;
   const status = isStatementStatus(params.status) ? params.status : undefined;
   const [statements, counts] = await Promise.all([getStatements(status), countStatementsByStatus()]);
+  const [t, tStatus, f] = await Promise.all([
+    getTranslations('Statements.list'),
+    getTranslations('Common.statementStatus'),
+    getFormatters(),
+  ]);
   const filters = [
-    { label: 'All', href: '/statements', active: !status },
+    { label: t('all'), href: '/statements', active: !status },
     ...STATEMENT_STATUSES_ENUM.map((value) => ({
-      label: `${STATEMENT_STATUS_LABELS[value]} (${counts[value].count})`,
+      label: t('filterWithCount', { label: tStatus(value), count: counts[value].count }),
       href: `/statements?status=${value}`,
       active: status === value,
     })),
@@ -44,17 +54,17 @@ async function StatementsSection({ searchParams }: { searchParams: StatementsSea
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
         <SummaryCard
-          label="Awaiting payment"
-          value={formatCents(counts.sent.totalCents)}
-          sub={`${counts.sent.count} sent report${sOrNoS(counts.sent.count)}`}
+          label={t('awaitingPayment')}
+          value={f.cents(counts.sent.totalCents)}
+          sub={t('sentReports', { count: counts.sent.count })}
         />
         <SummaryCard
-          label="Not sent yet"
-          value={formatCents(counts.draft.totalCents)}
-          sub={`${counts.draft.count} draft${sOrNoS(counts.draft.count)}`}
+          label={t('notSentYet')}
+          value={f.cents(counts.draft.totalCents)}
+          sub={t('drafts', { count: counts.draft.count })}
         />
       </div>
-      <nav className="flex gap-1 overflow-x-auto" aria-label="Filter by status">
+      <nav className="flex gap-1 overflow-x-auto" aria-label={t('filterLabel')}>
         {filters.map(({ label, href, active }) => (
           <Link
             key={href}
@@ -76,19 +86,19 @@ async function StatementsSection({ searchParams }: { searchParams: StatementsSea
                 className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{formatPeriod(statement.periodStart, statement.periodEnd)}</p>
+                  <p className="truncate font-medium"> {f.period(statement.periodStart, statement.periodEnd)}</p>
                   <p className="text-xs text-muted-foreground">
                     {[
-                      statement.totals.totalHours > 0 && formatHours(statement.totals.totalHours),
+                      statement.totals.totalHours > 0 && f.hours(statement.totals.totalHours),
                       statement.totals.treatmentCount > 0 &&
-                        `${statement.totals.treatmentCount} treatment${sOrNoS(statement.totals.treatmentCount)}`,
+                        t('treatments', { count: statement.totals.treatmentCount }),
                     ]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  <span className="font-semibold tabular-nums">{formatCents(statement.totals.totalCents)}</span>
+                  <span className="font-semibold tabular-nums">{f.cents(statement.totals.totalCents)}</span>
                   <StatusBadge status={statement.status} />
                 </div>
                 <ChevronRightIcon className="size-4 text-muted-foreground" />
@@ -97,19 +107,20 @@ async function StatementsSection({ searchParams }: { searchParams: StatementsSea
           ))}
         </ul>
       ) : (
-        <p className="py-8 text-center text-sm text-muted-foreground">No reports yet.</p>
+        <p className="py-8 text-center text-sm text-muted-foreground">{t('empty')}</p>
       )}
     </div>
   );
 }
 
 export default function StatementsPage({ searchParams }: { searchParams: StatementsSearchParams }) {
+  const t = useTranslations('Statements.list');
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Reports</h1>
+        <h1 className="text-xl font-semibold">{t('title')}</h1>
         <Link href="/reports/new" className={buttonVariants({ size: 'sm' })}>
-          <FilePlus2Icon /> New report
+          <FilePlus2Icon /> {t('newReport')}
         </Link>
       </div>
       <Suspense fallback={<StatementsSkeleton />}>

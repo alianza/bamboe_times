@@ -1,16 +1,21 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { io } from 'next/cache';
+import { getTranslations } from 'next-intl/server';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import RangePicker from '@/appComponents/statements/RangePicker';
 import EntriesTable from '@/appComponents/statements/EntriesTable';
 import CreateStatementForm from '@/appComponents/statements/CreateStatementForm';
 import { getSettings } from '@/lib/data/settings';
 import { getEntriesInRange, getOldestUnbilledDate } from '@/lib/data/entries';
-import { calcTotals, formatPeriod, getDefaultReportPeriod, isDateKey } from '@/lib/commonUtils';
+import { calcTotals, getDefaultReportPeriod, isDateKey } from '@/lib/commonUtils';
+import { getFormatters } from '@/lib/serverUtils';
 import { NewReportSkeleton } from '@/appComponents/common/PageSkeletons';
 
-export const metadata: Metadata = { title: 'New report' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Reports');
+  return { title: t('metaTitle') };
+}
 
 type NewReportSearchParams = Promise<{ from?: string; to?: string }>;
 
@@ -25,15 +30,15 @@ async function NewReportSection({ searchParams }: { searchParams: NewReportSearc
     ? { from: custom[0], to: custom[1] }
     : getDefaultReportPeriod(new Date(), { interval, weekStartsOn }, await getOldestUnbilledDate());
   const entries = await getEntriesInRange(from, to, { unbilledOnly: true });
+  const t = await getTranslations('Reports');
+  const f = await getFormatters();
 
   return (
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>New report</CardTitle>
-          <CardDescription>
-            Choose a period. All entries in it that haven&apos;t been reported yet are added to the report.
-          </CardDescription>
+          <CardTitle>{t('title')}</CardTitle>
+          <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <RangePicker key={`${from}-${to}`} from={from} to={to} weekStartsOn={weekStartsOn} interval={interval} />
@@ -41,14 +46,14 @@ async function NewReportSection({ searchParams }: { searchParams: NewReportSearc
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Preview</CardTitle>
-          <CardDescription>{formatPeriod(from, to)}</CardDescription>
+          <CardTitle>{t('preview')}</CardTitle>
+          <CardDescription>{f.period(from, to)}</CardDescription>
         </CardHeader>
         <CardContent>
           {entries.length ? (
             <EntriesTable entries={entries} totals={calcTotals(entries)} />
           ) : (
-            <p className="text-sm text-muted-foreground">There are no unreported entries in this period.</p>
+            <p className="text-sm text-muted-foreground">{t('empty')}</p>
           )}
         </CardContent>
         {entries.length > 0 && (

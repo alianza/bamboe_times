@@ -18,18 +18,11 @@ import {
 import { ENTRY_TYPES } from '@/models/constants/entryTypes';
 import { TIME_REGEX } from '@/models/constants/common';
 import { REPORT_INTERVALS } from '@/models/constants/reportIntervals';
+import type { useTranslations } from 'next-intl';
+import type { Formatters } from './formatters';
 import type { CalcEntry, DateKey, EntryData, Period, ReportInterval, SettingsData, ShiftTimes, Totals } from './types';
 
 // Shared (client & server) pure utilities
-
-const currencyFormatter = new Intl.NumberFormat('en-NL', { style: 'currency', currency: 'EUR' });
-
-/**
- * Format an amount in cents as euros, e.g. 1250 -> "€12.50"
- * @param cents {number}
- * @returns {string}
- */
-export const formatCents = (cents: number) => currencyFormatter.format(cents / 100);
 
 /**
  * Format cents as a plain decimal string for input fields, e.g. 1250 -> "12.50"
@@ -76,19 +69,6 @@ export function parseHours(input: FormDataEntryValue | string | null | undefined
   return parseDecimal(input);
 }
 
-/**
- * Format hours, e.g. 3.5 -> "3.5 h", 2.25 -> "2.25 h"
- */
-export const formatHours = (hours: number) => `${Math.round(hours * 100) / 100} h`;
-
-export function formatShiftDuration(hours: number): string {
-  const totalMinutes = Math.round(hours * 60);
-  const wholeHours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (!wholeHours) return `${minutes} min`;
-  return minutes ? `${wholeHours} h ${minutes} min` : `${wholeHours} h`;
-}
-
 const MINUTES_PER_DAY = 24 * 60;
 
 const timeToMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
@@ -108,28 +88,12 @@ export function calcShiftHours(startTime: string, endTime: string, breakMinutes 
   return minutes > 0 ? minutes / 60 : null;
 }
 
-/**
- * Format the hours of an entry, with its start & end time when known
- * @example "09:00–13:30 (4.5 h)", "09:00–17:00, 30 min break (7.5 h)", "4 h"
- */
-export function formatEntryHours(entry: Pick<CalcEntry, 'hours'> & ShiftTimes) {
-  const hours = formatHours(entry.hours ?? 0);
-  if (!entry.startTime || !entry.endTime) return hours;
-  const pause = entry.breakMinutes ? `, ${entry.breakMinutes} min break` : '';
-  return `${entry.startTime}–${entry.endTime}${pause} (${hours})`;
-}
-
-/**
- * Return "s" for plural counts
- */
-export const sOrNoS = (count: number) => (count === 1 ? '' : 's');
-
 /* -------------------------------------------------------------------------- */
 /*                                  Accounts                                  */
 /* -------------------------------------------------------------------------- */
 
 export const PASSWORD_MIN_LENGTH = 8;
-const PASSWORD_MAX_LENGTH = 128;
+export const PASSWORD_MAX_LENGTH = 128;
 
 /** Check if a string looks like an email address */
 export const isEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -138,13 +102,15 @@ export const isEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emai
  * Validate a new password
  * @param password {string}
  * @param confirmation {string} - The repeated password
- * @returns {string | null} - An error message, or null when the password is valid
+ * @returns The key of the error message in the Errors namespace, or null when the password is valid
  */
-export function getPasswordError(password: string, confirmation: string): string | null {
-  if (password.length < PASSWORD_MIN_LENGTH) return `Your password needs at least ${PASSWORD_MIN_LENGTH} characters`;
-  if (password.length > PASSWORD_MAX_LENGTH)
-    return `Your password can't be longer than ${PASSWORD_MAX_LENGTH} characters`;
-  if (password !== confirmation) return "The passwords don't match";
+export function getPasswordError(
+  password: string,
+  confirmation: string,
+): 'passwordTooShort' | 'passwordTooLong' | 'passwordMismatch' | null {
+  if (password.length < PASSWORD_MIN_LENGTH) return 'passwordTooShort';
+  if (password.length > PASSWORD_MAX_LENGTH) return 'passwordTooLong';
+  if (password !== confirmation) return 'passwordMismatch';
   return null;
 }
 
@@ -173,23 +139,9 @@ export const isDateKey = (key: unknown): key is DateKey =>
 export const isMonthKey = (key: unknown): key is string =>
   typeof key === 'string' && /^\d{4}-\d{2}$/.test(key) && isValid(parse(key, MONTH_KEY_FORMAT, PARSE_REFERENCE_DATE));
 
-/** Format a date key for display, e.g. "2026-12-08" -> "Tue 8 Dec" */
-export const formatDateKey = (key: DateKey, pattern = 'EEE d MMM') => format(fromDateKey(key), pattern);
-
 /** Week number: ISO weeks when weeks start on Monday, US-style weeks when they start on Sunday */
 export const getWeekNumber = (key: DateKey, weekStartsOn: SettingsData['weekStartsOn']) =>
   getWeek(fromDateKey(key), { weekStartsOn, firstWeekContainsDate: weekStartsOn === 1 ? 4 : 1 });
-
-/** Format a short date range, e.g. "7 – 13 Dec" or "28 Dec – 3 Jan" */
-export const formatShortRange = (from: DateKey, to: DateKey) =>
-  `${formatDateKey(from, from.slice(0, 7) === to.slice(0, 7) ? 'd' : 'd MMM')} – ${formatDateKey(to, 'd MMM')}`;
-
-/** Format a period for display, e.g. "Mon 1 Dec – Sun 7 Dec 2026" */
-export function formatPeriod(from: DateKey, to: DateKey) {
-  if (from === to) return formatDateKey(from, 'EEE d MMM yyyy');
-  const sameYear = from.slice(0, 4) === to.slice(0, 4);
-  return `${formatDateKey(from, sameYear ? 'EEE d MMM' : 'EEE d MMM yyyy')} – ${formatDateKey(to, 'EEE d MMM yyyy')}`;
-}
 
 /**
  * Get the visible days of a month grid, including leading/trailing days of adjacent months
@@ -217,7 +169,10 @@ export function getMonthGridRange(monthKey: string, weekStartsOn: 0 | 1 = 1) {
 export const shiftMonth = (monthKey: string, amount: number) =>
   format(subMonths(parse(monthKey, MONTH_KEY_FORMAT, PARSE_REFERENCE_DATE), -amount), MONTH_KEY_FORMAT);
 
-export type RangePreset = Period & { label: string };
+export type RangePresetKey = 'lastWeek' | 'thisWeek' | 'last2Weeks' | 'last2WeekPeriod' | 'thisMonth' | 'lastMonth';
+
+/** A report range, with the key of its label in the RangePicker namespace */
+export type RangePreset = Period & { key: RangePresetKey };
 
 /**
  * Commonly used report ranges relative to today, with the ones matching the report interval first
@@ -230,29 +185,29 @@ export function getRangePresets(
   const lastWeek = subWeeks(today, 1);
   const lastMonth = subMonths(today, 1);
   const biweekly = interval === REPORT_INTERVALS.biweekly;
-  const presets = {
+  const presets: Record<string, RangePreset> = {
     lastWeek: {
-      label: 'Last week',
+      key: 'lastWeek',
       from: toDateKey(startOfWeek(lastWeek, { weekStartsOn })),
       to: toDateKey(endOfWeek(lastWeek, { weekStartsOn })),
     },
     thisWeek: {
-      label: 'This week',
+      key: 'thisWeek',
       from: toDateKey(startOfWeek(today, { weekStartsOn })),
       to: toDateKey(endOfWeek(today, { weekStartsOn })),
     },
     last2Weeks: biweekly
       ? {
-          label: 'Last 2-week period',
+          key: 'last2WeekPeriod',
           ...shiftPeriod(getPeriod(today, { interval, weekStartsOn }), -1, interval),
         }
       : {
-          label: 'Last 2 weeks',
+          key: 'last2Weeks',
           from: toDateKey(startOfWeek(subWeeks(today, 2), { weekStartsOn })),
           to: toDateKey(addDays(startOfWeek(today, { weekStartsOn }), -1)),
         },
-    thisMonth: { label: 'This month', from: toDateKey(startOfMonth(today)), to: toDateKey(endOfMonth(today)) },
-    lastMonth: { label: 'Last month', from: toDateKey(startOfMonth(lastMonth)), to: toDateKey(endOfMonth(lastMonth)) },
+    thisMonth: { key: 'thisMonth', from: toDateKey(startOfMonth(today)), to: toDateKey(endOfMonth(today)) },
+    lastMonth: { key: 'lastMonth', from: toDateKey(startOfMonth(lastMonth)), to: toDateKey(endOfMonth(lastMonth)) },
   };
   const { lastWeek: lw, thisWeek: tw, last2Weeks: l2w, thisMonth: tm, lastMonth: lm } = presets;
   if (biweekly) return [l2w, lw, tw, tm, lm];
@@ -400,42 +355,49 @@ type ReportTextOptions = {
   periodEnd: DateKey;
   entries: Pick<EntryData, 'date' | 'description' | keyof CalcEntry | keyof ShiftTimes>[];
   totals: Totals;
+  /** Translations of the ReportText namespace */
+  t: ReturnType<typeof useTranslations<'ReportText'>>;
+  f: Formatters;
 };
 
 /**
  * Build a plain text report (with WhatsApp *bold* formatting) for an employer
  */
-export function buildReportText({ settings, periodStart, periodEnd, entries, totals }: ReportTextOptions) {
+export function buildReportText({ settings, periodStart, periodEnd, entries, totals, t, f }: ReportTextOptions) {
   const sorted = entries.toSorted((a, b) => a.date.localeCompare(b.date));
   const hourEntries = sorted.filter(({ type }) => type === ENTRY_TYPES.hours);
   const treatmentEntries = sorted.filter(({ type }) => type === ENTRY_TYPES.treatment);
 
   const lines: string[] = [];
-  lines.push(`*Work report${settings.displayName ? ` – ${settings.displayName}` : ''}*`);
-  lines.push(`Period: ${formatPeriod(periodStart, periodEnd)}`);
+  lines.push(`*${settings.displayName ? t('titleWithName', { name: settings.displayName }) : t('title')}*`);
+  lines.push(t('period', { period: f.period(periodStart, periodEnd) }));
 
   if (hourEntries.length) {
-    lines.push('', '*Hours*');
+    lines.push('', `*${t('hours')}*`);
     hourEntries.forEach((entry) =>
       lines.push(
-        `${formatDateKey(entry.date)}: ${formatEntryHours(entry)} × ${formatCents(entry.hourlyRateCents ?? 0)} = ${formatCents(calcEntryEarnings(entry))}`,
+        `${f.dateKey(entry.date)}: ${f.entryHours(entry)} × ${f.cents(entry.hourlyRateCents ?? 0)} = ${f.cents(calcEntryEarnings(entry))}`,
       ),
     );
-    lines.push(`Subtotal: ${formatHours(totals.totalHours)} = ${formatCents(totals.hoursPayCents)}`);
+    lines.push(t('hoursSubtotal', { hours: f.hours(totals.totalHours), amount: f.cents(totals.hoursPayCents) }));
   }
 
   if (treatmentEntries.length) {
-    lines.push('', '*Treatments*');
+    lines.push('', `*${t('treatments')}*`);
     treatmentEntries.forEach((entry) =>
       lines.push(
-        `${formatDateKey(entry.date)}: ${entry.description || 'Treatment'} – ${formatCents(entry.amountCents ?? 0)} × ${entry.cutPercent}% = ${formatCents(calcEntryEarnings(entry))}`,
+        `${f.dateKey(entry.date)}: ${entry.description || t('treatment')} – ${f.cents(entry.amountCents ?? 0)} × ${entry.cutPercent}% = ${f.cents(calcEntryEarnings(entry))}`,
       ),
     );
     lines.push(
-      `Subtotal: ${totals.treatmentCount} treatment${sOrNoS(totals.treatmentCount)}, ${formatCents(totals.treatmentGrossCents)} gross = ${formatCents(totals.treatmentEarningsCents)}`,
+      t('treatmentsSubtotal', {
+        count: totals.treatmentCount,
+        gross: f.cents(totals.treatmentGrossCents),
+        amount: f.cents(totals.treatmentEarningsCents),
+      }),
     );
   }
 
-  lines.push('', `*Total: ${formatCents(totals.totalCents)}*`);
+  lines.push('', `*${t('total', { amount: f.cents(totals.totalCents) })}*`);
   return lines.join('\n');
 }

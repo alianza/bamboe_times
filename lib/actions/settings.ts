@@ -1,7 +1,7 @@
 'use server';
 
 import dbConnect from '../dbConnect';
-import { getErrorMessage, requireAuth, updateUserData } from '../serverUtils';
+import { AppError, getActionTranslations, getErrorMessage, requireAuth, updateUserData } from '../serverUtils';
 import { parseDecimal, parseEuroToCents } from '../commonUtils';
 import Settings from '@/models/Settings';
 import { SETTINGS_DEFAULTS } from '@/models/constants/settingsDefaults';
@@ -21,9 +21,9 @@ export async function updateSettings(_prevState: ActionState, formData: FormData
     const hourlyRateCents = hourlyRate ? parseEuroToCents(hourlyRate) : SETTINGS_DEFAULTS.hourlyRateCents;
     const defaultCutPercent = cutPercent ? parseDecimal(cutPercent) : SETTINGS_DEFAULTS.defaultCutPercent;
     const themeColor = formData.get('themeColor')?.toString();
-    if (hourlyRateCents == null) throw new Error('Please enter a valid hourly rate, e.g. 15,50');
-    if (defaultCutPercent == null) throw new Error('Please enter a valid cut percentage, e.g. 50');
-    if (!isThemeColor(themeColor)) throw new Error('Please select a valid theme color');
+    if (hourlyRateCents == null) throw new AppError('hourlyRateInvalid');
+    if (defaultCutPercent == null) throw new AppError('cutInvalid');
+    if (!isThemeColor(themeColor)) throw new AppError('themeColorInvalid');
 
     await Settings.findOneAndUpdate(
       authQuery,
@@ -42,9 +42,10 @@ export async function updateSettings(_prevState: ActionState, formData: FormData
     );
 
     updateUserData(authQuery.userId, 'settings');
-    return { success: true, message: 'Settings saved' };
+    const t = await getActionTranslations('Actions');
+    return { success: true, message: t('settingsSaved') };
   } catch (error) {
     console.error(error);
-    return { success: false, error: getErrorMessage(error) };
+    return { success: false, error: await getErrorMessage(error) };
   }
 }

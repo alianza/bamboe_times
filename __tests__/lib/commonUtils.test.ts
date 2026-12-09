@@ -4,11 +4,6 @@ import {
   calcEntryEarnings,
   calcShiftHours,
   calcTotals,
-  formatCents,
-  formatEntryHours,
-  formatPeriod,
-  formatShiftDuration,
-  formatShortRange,
   getMonthGrid,
   getWeekNumber,
   getRangePresets,
@@ -22,7 +17,14 @@ import {
   parseHours,
   shiftMonth,
 } from '@/lib/commonUtils';
+import { getFormattersFor } from '@/lib/formatters';
 import type { CalcEntry } from '@/lib/types';
+import { createTranslator } from 'next-intl';
+import en from '@/messages/en.json';
+import nl from '@/messages/nl.json';
+
+const f = getFormattersFor('en');
+const fNl = getFormattersFor('nl');
 
 describe('Money', () => {
   it.each`
@@ -30,8 +32,12 @@ describe('Money', () => {
     ${0}      | ${'€0.00'}
     ${1250}   | ${'€12.50'}
     ${123456} | ${'€1,234.56'}
-  `('formatCents($cents) -> $expected', ({ cents, expected }) => {
-    expect(formatCents(cents)).toBe(expected);
+  `('f.cents($cents) -> $expected', ({ cents, expected }) => {
+    expect(f.cents(cents)).toBe(expected);
+  });
+
+  it('formats money in Dutch', () => {
+    expect(fNl.cents(123456).replace(/\s/g, ' ')).toBe('€ 1.234,56');
   });
 
   it.each`
@@ -87,7 +93,14 @@ describe('Money', () => {
     [1 / 3, '20 min'],
     [121 / 60, '2 h 1 min'],
   ])('formats a shift of %s hours as %s', (hours, expected) => {
-    expect(formatShiftDuration(hours)).toBe(expected);
+    expect(f.shiftDuration(hours)).toBe(expected);
+  });
+
+  it('formats hours in Dutch', () => {
+    expect(fNl.shiftDuration(5.5)).toBe('5 u 30 min');
+    expect(fNl.entryHours({ hours: 7.5, startTime: '09:00', endTime: '17:00', breakMinutes: 30 })).toBe(
+      '09:00–17:00, 30 min pauze (7,5 u)',
+    );
   });
 
   it.each`
@@ -95,8 +108,8 @@ describe('Money', () => {
     ${{ hours: 4 }}                                                           | ${'4 h'}
     ${{ hours: 4.5, startTime: '09:00', endTime: '13:30' }}                   | ${'09:00–13:30 (4.5 h)'}
     ${{ hours: 7.5, startTime: '09:00', endTime: '17:00', breakMinutes: 30 }} | ${'09:00–17:00, 30 min break (7.5 h)'}
-  `('formatEntryHours($entry) -> $expected', ({ entry, expected }) => {
-    expect(formatEntryHours(entry)).toBe(expected);
+  `('f.entryHours($entry) -> $expected', ({ entry, expected }) => {
+    expect(f.entryHours(entry)).toBe(expected);
   });
 });
 
@@ -159,24 +172,24 @@ describe('Dates', () => {
 
   it('getRangePresets returns week and month ranges', () => {
     const presets = getRangePresets(new Date(2026, 11, 8), 1);
-    expect(presets.find(({ label }) => label === 'This week')).toMatchObject({ from: '2026-12-07', to: '2026-12-13' });
-    expect(presets.find(({ label }) => label === 'Last week')).toMatchObject({ from: '2026-11-30', to: '2026-12-06' });
-    expect(presets.find(({ label }) => label === 'Last 2 weeks')).toMatchObject({
+    expect(presets.find(({ key }) => key === 'thisWeek')).toMatchObject({ from: '2026-12-07', to: '2026-12-13' });
+    expect(presets.find(({ key }) => key === 'lastWeek')).toMatchObject({ from: '2026-11-30', to: '2026-12-06' });
+    expect(presets.find(({ key }) => key === 'last2Weeks')).toMatchObject({
       from: '2026-11-23',
       to: '2026-12-06',
     });
-    expect(presets.find(({ label }) => label === 'Last month')).toMatchObject({ from: '2026-11-01', to: '2026-11-30' });
-    expect(presets[0].label).toBe('Last week');
+    expect(presets.find(({ key }) => key === 'lastMonth')).toMatchObject({ from: '2026-11-01', to: '2026-11-30' });
+    expect(presets[0].key).toBe('lastWeek');
   });
 
   it.each`
     interval      | first
-    ${'weekly'}   | ${'Last week'}
-    ${'biweekly'} | ${'Last 2-week period'}
-    ${'monthly'}  | ${'Last month'}
+    ${'weekly'}   | ${'lastWeek'}
+    ${'biweekly'} | ${'last2WeekPeriod'}
+    ${'monthly'}  | ${'lastMonth'}
   `('getRangePresets puts $first first for $interval reports', ({ interval, first }) => {
     const presets = getRangePresets(new Date(2026, 11, 8), 1, interval);
-    expect(presets[0].label).toBe(first);
+    expect(presets[0].key).toBe(first);
     expect(presets).toHaveLength(5);
   });
 
@@ -241,8 +254,12 @@ describe('Dates', () => {
     ${'2026-12-01'} | ${'2026-12-07'} | ${'Tue 1 Dec – Mon 7 Dec 2026'}
     ${'2026-12-29'} | ${'2027-01-04'} | ${'Tue 29 Dec 2026 – Mon 4 Jan 2027'}
     ${'2026-12-08'} | ${'2026-12-08'} | ${'Tue 8 Dec 2026'}
-  `('formatPeriod($from, $to) -> $expected', ({ from, to, expected }) => {
-    expect(formatPeriod(from, to)).toBe(expected);
+  `('f.period($from, $to) -> $expected', ({ from, to, expected }) => {
+    expect(f.period(from, to)).toBe(expected);
+  });
+
+  it('formats periods in Dutch', () => {
+    expect(fNl.period('2026-12-01', '2026-12-07')).toBe('di 1 dec. – ma 7 dec. 2026');
   });
 });
 
@@ -283,6 +300,8 @@ describe('Sharing', () => {
       periodEnd: '2026-12-07',
       entries,
       totals: calcTotals(entries),
+      t: createTranslator({ locale: 'en', messages: en, namespace: 'ReportText' }),
+      f,
     });
 
     expect(text).toBe(
@@ -302,6 +321,18 @@ describe('Sharing', () => {
         '*Total: €150.00*',
       ].join('\n'),
     );
+
+    const dutch = buildReportText({
+      settings: { displayName: 'Lisa', employerName: 'Salon' },
+      periodStart: '2026-12-01',
+      periodEnd: '2026-12-07',
+      entries,
+      totals: calcTotals(entries),
+      t: createTranslator({ locale: 'nl', messages: nl, namespace: 'ReportText' }),
+      f: fNl,
+    });
+    expect(dutch).toContain('*Werkoverzicht – Lisa*');
+    expect(dutch).toContain('Subtotaal: 1 behandeling,');
   });
 });
 
@@ -318,7 +349,7 @@ describe('Week labels', () => {
   });
 
   it('formats short ranges', () => {
-    expect(formatShortRange('2026-12-07', '2026-12-13')).toBe('7 – 13 Dec');
-    expect(formatShortRange('2026-12-28', '2027-01-03')).toBe('28 Dec – 3 Jan');
+    expect(f.shortRange('2026-12-07', '2026-12-13')).toBe('7 – 13 Dec');
+    expect(f.shortRange('2026-12-28', '2027-01-03')).toBe('28 Dec – 3 Jan');
   });
 });

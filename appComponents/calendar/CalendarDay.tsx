@@ -1,14 +1,16 @@
 import { StatusDot } from '@/appComponents/common/StatusBadge';
-import { formatCents, formatDateKey, formatHours, sOrNoS } from '@/lib/commonUtils';
+import { useTranslations } from 'next-intl';
+import { useFormatters } from '@/lib/formatters';
 import type { DateKey, EntryStatus, Totals } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 export function CalendarWeekdays({ week }: { week: DateKey[] }) {
+  const f = useFormatters();
   return (
     <div className="grid grid-cols-7 border-b bg-muted/50 text-center text-xs font-medium text-muted-foreground">
       {week.map((date) => (
         <div key={date} className="py-2">
-          {formatDateKey(date, 'EEEEEE')}
+          {f.dateKey(date, 'EEEEEE')}
         </div>
       ))}
     </div>
@@ -40,10 +42,12 @@ export function CalendarDay({
   className,
   onSelect,
 }: CalendarDayProps) {
+  const t = useTranslations('Calendar');
+  const f = useFormatters();
   const isRow = variant === 'row';
   const details = totals && [
-    totals.totalHours > 0 && formatHours(totals.totalHours),
-    totals.treatmentCount > 0 && `${totals.treatmentCount} treatment${sOrNoS(totals.treatmentCount)}`,
+    totals.totalHours > 0 && f.hours(totals.totalHours),
+    totals.treatmentCount > 0 && t('day.treatmentCount', { count: totals.treatmentCount }),
   ];
 
   return (
@@ -60,7 +64,7 @@ export function CalendarDay({
         selected && 'bg-primary/10 ring-1 ring-primary/50 ring-inset',
         className,
       )}
-      aria-label={`${formatDateKey(date, 'EEEE d MMMM')}${totals ? `, ${formatCents(totals.totalCents)}` : ''}`}
+      aria-label={`${f.dateKey(date, 'EEEE d MMMM')}${totals ? `, ${f.cents(totals.totalCents)}` : ''}`}
       aria-pressed={selected}
     >
       {isRow ? (
@@ -71,7 +75,7 @@ export function CalendarDay({
               today ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
             )}
           >
-            <span className="text-[0.65rem] uppercase">{formatDateKey(date, 'EEE')}</span>
+            <span className="text-[0.65rem] uppercase">{f.dateKey(date, 'EEE')}</span>
             <span className={cn('text-base font-semibold', !today && 'text-foreground')}>{Number(date.slice(8))}</span>
           </span>
           <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
@@ -79,7 +83,7 @@ export function CalendarDay({
           </span>
           {totals && (
             <span className="flex items-center gap-2">
-              <span className="font-semibold tabular-nums">{formatCents(totals.totalCents)}</span>
+              <span className="font-semibold tabular-nums">{f.cents(totals.totalCents)}</span>
               {status && <StatusDot status={status} />}
             </span>
           )}
@@ -99,11 +103,11 @@ export function CalendarDay({
           </span>
           {totals && (
             <span className="truncate text-[0.65rem] font-semibold tabular-nums sm:text-xs">
-              {formatCents(totals.totalCents)}
+              {f.cents(totals.totalCents)}
             </span>
           )}
           {totals && totals.totalHours > 0 && (
-            <span className="truncate text-xs text-muted-foreground">{formatHours(totals.totalHours)}</span>
+            <span className="truncate text-xs text-muted-foreground">{f.hours(totals.totalHours)}</span>
           )}
           {totals && totals.treatmentCount > 0 && (
             <span className="truncate text-xs text-muted-foreground">{totals.treatmentCount} ✂</span>

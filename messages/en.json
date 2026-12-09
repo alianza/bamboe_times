@@ -1,0 +1,536 @@
+{
+  "Actions": {
+    "entryAdded": "Entry added",
+    "entryUpdated": "Entry updated",
+    "entryDeleted": "Entry deleted",
+    "settingsSaved": "Settings saved",
+    "entriesAdded": "Added {count, plural, one {# entry} other {# entries}}",
+    "statusChanged": "{status, select, draft {Statement reverted to draft} sent {Statement marked as sent} other {Statement marked as paid 🎉}}",
+    "noteSaved": "Note saved"
+  },
+  "ResetEmail": {
+    "sent": "If there's an account for {email}, you'll receive an email with a link to choose a new password.",
+    "subject": "Reset your Bamboe Times password",
+    "greeting": "Hi {name},",
+    "openLink": "Open this link to choose a new password:",
+    "linkText": "Choose a new password for Bamboe Times",
+    "validity": "The link is valid for 1 hour. Didn't ask for this? Then you can ignore this email."
+  },
+  "Calendar": {
+    "metaTitle": "Calendar",
+    "setRatesHint": "Set your hourly rate and cut in the settings first, so they're filled in automatically.",
+    "day": {
+      "treatmentCount": "{count, plural, one {# treatment} other {# treatments}}"
+    },
+    "month": {
+      "today": "Today",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "week": "Week {number}",
+      "legend": {
+        "unbilled": "Not reported",
+        "draft": "In draft report",
+        "sent": "Sent",
+        "paid": "Paid"
+      },
+      "periodTitle": {
+        "current": "{interval, select, weekly {This week} biweekly {These 2 weeks} other {This month}}",
+        "last": "{interval, select, weekly {Last week} biweekly {Last 2 weeks} other {Last month}}",
+        "next": "{interval, select, weekly {Next week} biweekly {Next 2 weeks} other {Next month}}",
+        "other": "{interval, select, weekly {Week} biweekly {2 weeks} other {Month}}"
+      },
+      "previousPeriod": "{interval, select, weekly {Previous week} biweekly {Previous 2 weeks} other {Previous month}}",
+      "nextPeriod": "{interval, select, weekly {Next week} biweekly {Next 2 weeks} other {Next month}}",
+      "hours": "Hours",
+      "treatments": "Treatments",
+      "total": "Total",
+      "noEntries": "No entries",
+      "notReported": "{count} not reported",
+      "everythingReported": "Everything reported",
+      "reportPeriod": "{interval, select, weekly {Report week} biweekly {Report 2 weeks} other {Report month}}",
+      "monthSummary": "{month}: {hours} · {count, plural, one {# treatment} other {# treatments}} · <b>{total}</b>"
+    },
+    "dayEditor": {
+      "treatment": "Treatment",
+      "hours": "Hours",
+      "locked": "Locked: already sent or paid",
+      "editEntry": "Edit entry",
+      "deleteEntry": "Delete entry",
+      "deleteTitle": "Delete entry?",
+      "deleteDescription": "This can't be undone.",
+      "delete": "Delete",
+      "total": "Total {amount}",
+      "noEntries": "No entries yet",
+      "addEntry": "Add entry"
+    },
+    "entryForm": {
+      "hours": "Hours",
+      "treatment": "Treatment",
+      "duration": "Duration",
+      "startEnd": "Start–end",
+      "hoursHint": "E.g. 4, 3,5 or 3:30",
+      "start": "Start",
+      "end": "End",
+      "breakMinutes": "Break (min)",
+      "removeBreak": "Remove break",
+      "addBreak": "Add break",
+      "shiftDurationNextDay": "{duration}, ends the next day",
+      "breakTooLong": "The break is longer than the time worked",
+      "endBeforeStartHint": "An end before the start means the next day",
+      "hourlyRate": "Hourly rate (€)",
+      "description": "Description",
+      "descriptionHint": "E.g. the dog's name or the treatment",
+      "descriptionPlaceholder": "Bamboe – full trim",
+      "amount": "Amount (€)",
+      "amountHint": "What the customer paid",
+      "cutPercent": "Your cut (%)",
+      "note": "Note (optional)",
+      "earns": "Earns <b>{amount}</b>",
+      "cancel": "Cancel",
+      "save": "Save",
+      "add": "Add"
+    }
+  },
+  "Landing": {
+    "metaDescription": "Track your salon hours and treatment commissions, check what you earned, and send clear reports. Try Bamboe Times without an account.",
+    "nav": {
+      "ariaLabel": "Main navigation",
+      "howItWorks": "How it works",
+      "signIn": "Sign in",
+      "openApp": "Open app"
+    },
+    "hero": {
+      "eyebrow": "For groomers & salon workers",
+      "title": "Track your work. <highlight>Know what you earned.</highlight>",
+      "intro": "If you're paid by the hour, earn a cut of treatments, or both, Bamboe Times turns your work into a clear earnings report you can share with your salon.",
+      "trySample": "Try the sample",
+      "createAccount": "Create an account",
+      "noAccountNeeded": "No account needed to try the sample.",
+      "previewLabel": "Interactive app preview",
+      "openCalendar": "Open your calendar",
+      "signedIn": "You're signed in. Pick up where you left off."
+    },
+    "benefits": {
+      "heading": "Less admin after your shift",
+      "paidFaster": {
+        "title": "Get paid faster",
+        "description": "Send a clear report as soon as the period ends, instead of holding up payment while you total your hours."
+      },
+      "organized": {
+        "title": "Keep your admin in order",
+        "description": "Keep hours, treatments and reports in one place. See what is still a draft, what you sent and what was paid."
+      },
+      "confident": {
+        "title": "Invoice with confidence",
+        "description": "Check every shift, rate and commission against the report total before you use it to prepare your invoice."
+      }
+    },
+    "steps": {
+      "heading": "How it works",
+      "intro": "These desktop screenshots use sample data. Select a screenshot to enlarge it.",
+      "log": {
+        "title": "Log your work",
+        "description": "Add hours or treatments to the calendar. Set your usual hourly rate or commission so it is filled in for you.",
+        "screen": "Desktop calendar",
+        "alt": "A month grid with daily earnings and colored report statuses."
+      },
+      "review": {
+        "title": "Review your earnings",
+        "description": "Bundle a week, two weeks or a month into a draft report. Check the entries and the calculated total before sharing.",
+        "screen": "Draft earnings report",
+        "alt": "A draft report with the amount earned, WhatsApp and PDF sharing options, and an itemized list of entries."
+      },
+      "share": {
+        "title": "Share and track payment",
+        "description": "Share your report via WhatsApp or as a PDF, then mark it as sent or paid so you know what still needs a follow-up.",
+        "screen": "Report overview",
+        "alt": "The reports list with Draft, Sent and Paid filters and an Awaiting payment total."
+      }
+    },
+    "cta": {
+      "heading": "Start with your next shift",
+      "description": "Log your first hours or treatment and see what you earned.",
+      "createAccount": "Create an account",
+      "logShift": "Log your next shift"
+    },
+    "screenshot": {
+      "enlarge": "Enlarge {screen} screenshot"
+    },
+    "sample": {
+      "title": "A week at the salon",
+      "badge": "Sample data",
+      "tabsLabel": "Sample screens",
+      "calendarTab": "Calendar",
+      "reportTab": "Report",
+      "week": "Week {number}",
+      "noEntries": "No entries",
+      "hoursAtRate": "{hours} at {rate}/h",
+      "treatmentCut": "Grooming treatment · {percent}% of {gross}",
+      "sampleWeek": "Sample week",
+      "viewReport": "View report",
+      "hours": "Hours",
+      "treatments": "Treatments",
+      "total": "Total",
+      "earningsReport": "Earnings report",
+      "reportStatus": "Report status:",
+      "hoursPay": "Hours pay",
+      "hoursPayDetail": "{hours} at {rate} per hour",
+      "treatmentCommission": "Treatment commission",
+      "treatmentCommissionDetail": "{percent}% of {gross} in treatments",
+      "totalEarnings": "Total earnings",
+      "stagesLabel": "Report stages",
+      "markSent": "Mark as sent",
+      "markPaid": "Mark as paid",
+      "resetReport": "Reset report"
+    }
+  },
+  "Auth": {
+    "login": {
+      "metaTitle": "Sign in",
+      "description": "Register your hours & treatments and report your earnings.",
+      "noAccount": "No account yet?",
+      "signUp": "Sign up",
+      "trySample": "Try the sample without signing in",
+      "or": "or",
+      "continueWithGoogle": "Continue with Google",
+      "devOnly": "Local development only",
+      "devEmail": "Dev email",
+      "devLogin": "Dev login",
+      "errors": {
+        "oauthAccountNotLinked": "This email already has an account with a password. Please sign in with your password.",
+        "accessDenied": "Access denied.",
+        "generic": "Something went wrong while signing in. Please try again."
+      }
+    },
+    "signup": {
+      "metaTitle": "Sign up",
+      "title": "Create an account",
+      "description": "Sign up with your email address and a password.",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "forgotPassword": {
+      "metaTitle": "Forgot password",
+      "title": "Forgot password",
+      "description": "Enter your email address and we'll send you a link to choose a new password.",
+      "backToSignIn": "Back to sign in"
+    },
+    "resetPassword": {
+      "metaTitle": "Choose a new password",
+      "title": "Choose a new password",
+      "description": "After saving you're signed in right away.",
+      "invalidLink": "This link is invalid or has expired.",
+      "requestNewLink": "Request a new link",
+      "backToSignIn": "Back to sign in"
+    },
+    "form": {
+      "name": "Name",
+      "email": "Email",
+      "password": "Password",
+      "repeatPassword": "Repeat password",
+      "newPassword": "New password",
+      "repeatNewPassword": "Repeat new password",
+      "passwordHint": "At least {min} characters",
+      "forgotPassword": "Forgot password?",
+      "signIn": "Sign in",
+      "createAccount": "Create account",
+      "savePasswordAndSignIn": "Save password & sign in",
+      "sendResetLink": "Send reset link",
+      "checkEmail": "Check your email"
+    }
+  },
+  "Metadata": {
+    "description": "Register your working hours & treatments, and report your earnings to your employer."
+  },
+  "Common": {
+    "statementStatus": {
+      "unbilled": "Not reported",
+      "draft": "Draft",
+      "sent": "Sent",
+      "paid": "Paid"
+    },
+    "reportInterval": {
+      "weekly": "Every week",
+      "biweekly": "Every 2 weeks",
+      "monthly": "Every month"
+    },
+    "reportPeriodName": {
+      "weekly": "week",
+      "biweekly": "2 weeks",
+      "monthly": "month"
+    },
+    "themeColor": {
+      "teal": "Teal",
+      "blue": "Blue",
+      "violet": "Violet",
+      "rose": "Rose",
+      "orange": "Orange",
+      "green": "Green"
+    }
+  },
+  "ReportText": {
+    "title": "Work report",
+    "titleWithName": "Work report – {name}",
+    "period": "Period: {period}",
+    "hours": "Hours",
+    "treatments": "Treatments",
+    "treatment": "Treatment",
+    "hoursSubtotal": "Subtotal: {hours} = {amount}",
+    "treatmentsSubtotal": "Subtotal: {count, plural, one {# treatment} other {# treatments}}, {gross} gross = {amount}",
+    "total": "Total: {amount}"
+  },
+  "RangePicker": {
+    "presets": {
+      "lastWeek": "Last week",
+      "thisWeek": "This week",
+      "last2Weeks": "Last 2 weeks",
+      "last2WeekPeriod": "Last 2-week period",
+      "thisMonth": "This month",
+      "lastMonth": "Last month"
+    }
+  },
+  "Errors": {
+    "somethingWentWrong": "Something went wrong",
+    "invalidValue": "Invalid value for {field}",
+    "authError": "Authentication error. Please log in and try again.",
+    "notWholeCents": "Amounts must be a whole number of cents",
+    "dateRequired": "Date is required",
+    "invalidDateValue": "\"{value}\" is not a valid date",
+    "invalidEntryTypeValue": "\"{value}\" is not a valid entry type",
+    "entryTypeRequired": "Entry type is required",
+    "hoursMin": "Hours must be more than 0",
+    "hoursMax": "You cannot work more than 24 hours in a day",
+    "hourlyRateNegative": "Hourly rate cannot be negative",
+    "invalidStartTimeValue": "\"{value}\" is not a valid start time",
+    "invalidEndTimeValue": "\"{value}\" is not a valid end time",
+    "breakNegative": "Break cannot be negative",
+    "breakNotWhole": "Break must be a whole number of minutes",
+    "descriptionTooLong": "Description is too long",
+    "amountNegative": "Amount cannot be negative",
+    "cutMin": "Cut must be at least 0%",
+    "cutMax": "Cut cannot be more than 100%",
+    "noteTooLong": "Note is too long",
+    "hoursRequired": "Hours are required",
+    "hourlyRateRequired": "Hourly rate is required",
+    "shiftTimesRequired": "Both a start and an end time are required",
+    "amountRequired": "Amount is required",
+    "cutRequired": "Cut percentage is required",
+    "invalidStatusValue": "\"{value}\" is not a valid status",
+    "periodOrder": "The start of the period must be before the end",
+    "invalidPhoneValue": "\"{value}\" is not a valid phone number",
+    "invalidWeekStartValue": "\"{value}\" is not a valid start of the week",
+    "invalidReportIntervalValue": "\"{value}\" is not a valid report interval",
+    "invalidThemeColorValue": "\"{value}\" is not a valid theme color",
+    "entryLocked": "This entry is part of a statement that is already {status, select, sent {sent} paid {paid} other {{status}}}. Revert the statement to draft to edit it.",
+    "shiftTimesInvalid": "Please enter a start and end time, e.g. 09:00 and 13:30",
+    "breakInvalid": "Please enter the break in whole minutes",
+    "breakTooLong": "The break is longer than the time worked",
+    "entryTypeInvalid": "Invalid entry type",
+    "dateInvalid": "Invalid date",
+    "hoursInvalid": "Please enter the number of hours, e.g. 4 or 3:30",
+    "hourlyRateInvalid": "Please enter a valid hourly rate, e.g. 15,50",
+    "amountInvalid": "Please enter a valid amount, e.g. 45 or 45,50",
+    "cutInvalid": "Please enter a valid cut percentage, e.g. 50",
+    "themeColorInvalid": "Please select a valid theme color",
+    "entryNotFound": "Entry not found",
+    "statementNotFound": "Statement not found",
+    "periodInvalid": "Please select a valid period",
+    "noUnreportedEntries": "There are no unreported entries in this period",
+    "onlyDraftsChangeable": "Only draft statements can be changed",
+    "onlyDraftsDeletable": "Only draft statements can be deleted",
+    "statusTransition": "A {from} statement cannot be marked as {to}",
+    "invalidEmail": "Please enter a valid email address",
+    "wrongCredentials": "Wrong email or password",
+    "emailTaken": "There is already an account with this email. Sign in, or use \"Forgot password\" to set a password.",
+    "emailFailed": "The email could not be sent. Please try again later.",
+    "resetLinkInvalid": "This link is invalid or has expired. Please request a new one.",
+    "accountGone": "This account no longer exists",
+    "passwordTooShort": "Your password needs at least {min} characters",
+    "passwordTooLong": "Your password can't be longer than {max} characters",
+    "passwordMismatch": "The passwords don't match"
+  },
+  "Nav": {
+    "calendar": "Calendar",
+    "newReport": "New report",
+    "reports": "Reports",
+    "settings": "Settings",
+    "userMenu": {
+      "account": "Account",
+      "signedIn": "Signed in",
+      "theme": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System",
+      "signOut": "Sign out",
+      "homePage": "Home page"
+    }
+  },
+  "Settings": {
+    "metaTitle": "Settings",
+    "title": "Settings",
+    "description": "Your rates are used as defaults for new entries. Changing them won't affect existing entries.",
+    "language": {
+      "title": "Language",
+      "description": "The language of the app. Your choice is remembered on this device."
+    },
+    "form": {
+      "earnings": "Earnings",
+      "hourlyRate": "Hourly rate (€)",
+      "hourlyRateHint": "Used for new hour entries",
+      "defaultCut": "Default cut (%)",
+      "defaultCutHint": "Your share of the treatment amount",
+      "reports": "Reports",
+      "displayName": "Your name",
+      "displayNameHint": "Shown in the reports you send",
+      "employerName": "Employer name",
+      "employerPhone": "Employer WhatsApp number",
+      "employerPhoneHint": "E.g. 06 12345678 or +31 6 12345678",
+      "reportInterval": "Report period",
+      "reportIntervalHint": "How often you send a report and ask to be paid",
+      "weekStartsOn": "Week starts on",
+      "appearance": "Appearance",
+      "themeColor": "Main theme color",
+      "themeColorHint": "Changes buttons and other primary accents",
+      "save": "Save settings"
+    }
+  },
+  "NotFound": {
+    "title": "Not found",
+    "description": "This page or report doesn't exist (anymore). It may have been deleted.",
+    "allReports": "All reports",
+    "goToCalendar": "Go to calendar",
+    "pageTitle": "Page not found",
+    "pageDescription": "This page doesn't exist.",
+    "goHome": "Go to Bamboe Times"
+  },
+  "RouteError": {
+    "title": "Something went wrong",
+    "description": "This page couldn't be loaded. Check your connection and try again.",
+    "errorCode": "Error code: {digest}",
+    "retry": "Try again",
+    "goToCalendar": "Go to calendar"
+  },
+  "UI": {
+    "language": "Language",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "close": "Close",
+    "closeToast": "Close notification",
+    "notifications": "Notifications",
+    "loading": {
+      "calendar": "Loading calendar",
+      "form": "Loading form",
+      "reports": "Loading reports",
+      "report": "Loading report",
+      "reportPeriod": "Loading report period"
+    }
+  },
+  "Statements": {
+    "metaTitle": "Reports",
+    "detailMetaTitle": "Report",
+    "list": {
+      "title": "Reports",
+      "newReport": "New report",
+      "awaitingPayment": "Awaiting payment",
+      "sentReports": "{count, plural, one {# sent report} other {# sent reports}}",
+      "notSentYet": "Not sent yet",
+      "drafts": "{count, plural, one {# draft} other {# drafts}}",
+      "filterLabel": "Filter by status",
+      "all": "All",
+      "filterWithCount": "{label} ({count})",
+      "treatments": "{count, plural, one {# treatment} other {# treatments}}",
+      "empty": "No reports yet."
+    },
+    "detail": {
+      "allReports": "All reports",
+      "created": "Created {date}",
+      "sent": "sent {date}",
+      "paid": "paid {date}",
+      "sendTo": "Send to {name}",
+      "yourEmployer": "your employer",
+      "locked": "The entries of this report are locked. Move it back to draft to edit them.",
+      "entries": "Entries",
+      "note": "Note",
+      "noteDescription": "Added to the PDF"
+    },
+    "table": {
+      "date": "Date",
+      "details": "Details",
+      "earned": "Earned",
+      "treatment": "Treatment",
+      "hours": "Hours: {hours}",
+      "treatments": "Treatments: {count} ({gross} gross)",
+      "total": "Total"
+    },
+    "noteForm": {
+      "placeholder": "E.g. paid in cash, or a remark for your employer",
+      "label": "Note",
+      "save": "Save note"
+    },
+    "create": {
+      "button": "Create report"
+    },
+    "share": {
+      "didYouSend": "Did you send the report?",
+      "markAsSent": "Mark as sent",
+      "copied": "Report copied",
+      "copyFailed": "Could not copy the report",
+      "shareFailed": "Could not share the report",
+      "pdfFailed": "Could not create the PDF",
+      "pdfTitle": "Work report",
+      "fileName": "work-report-{from}-{to}.pdf",
+      "sharePdf": "Share PDF",
+      "copyText": "Copy text",
+      "share": "Share"
+    },
+    "statusActions": {
+      "markAsSent": "Mark as sent",
+      "deleteDraftTitle": "Delete this draft?",
+      "deleteDraftDescription": "The entries stay in your calendar and can be added to a new report.",
+      "delete": "Delete",
+      "deleteDraft": "Delete draft",
+      "markAsPaidTitle": "Mark as paid?",
+      "markAsPaidDescription": "Did you receive {amount} for this period?",
+      "markAsPaidConfirm": "Yes, mark as paid",
+      "markAsPaid": "Mark as paid",
+      "backToDraft": "Back to draft",
+      "markAsNotPaidTitle": "Mark as not paid?",
+      "markAsNotPaidDescription": "The report goes back to sent, as if the payment hasn't been received yet.",
+      "markAsNotPaid": "Mark as not paid"
+    },
+    "sync": {
+      "notice": "{count, plural, one {# new entry in this period isn't in this report yet.} other {# new entries in this period aren't in this report yet.}}",
+      "add": "Add to report"
+    },
+    "pdf": {
+      "title": "Work report",
+      "documentTitle": "Work report {from} - {to}",
+      "for": "For: {name}",
+      "period": "Period: {period}",
+      "hours": "Hours",
+      "treatments": "Treatments",
+      "treatment": "Treatment",
+      "date": "Date",
+      "hoursTimesRate": "Hours × rate",
+      "treatmentAmountCut": "Treatment (amount × cut)",
+      "amount": "Amount",
+      "subtotal": "Subtotal",
+      "treatmentsSubtotal": "{count, plural, one {# treatment} other {# treatments}}, {gross} gross",
+      "total": "Total",
+      "note": "Note"
+    }
+  },
+  "Reports": {
+    "metaTitle": "New report",
+    "title": "New report",
+    "description": "Choose a period. All entries in it that haven't been reported yet are added to the report.",
+    "preview": "Preview",
+    "empty": "There are no unreported entries in this period.",
+    "rangePicker": {
+      "custom": "Custom",
+      "cancel": "Cancel",
+      "apply": "Apply",
+      "selectPeriod": "Select a period to report"
+    }
+  }
+}

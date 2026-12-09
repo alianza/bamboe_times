@@ -2,7 +2,14 @@
 
 import { isValidObjectId, type ClientSession, type Types } from 'mongoose';
 import dbConnect from '../dbConnect';
-import { getErrorMessage, requireAuth, updateUserData, type AuthQuery } from '../serverUtils';
+import {
+  AppError,
+  getActionTranslations,
+  getErrorMessage,
+  requireAuth,
+  updateUserData,
+  type AuthQuery,
+} from '../serverUtils';
 import { calcShiftHours, isDateKey, parseDecimal, parseEuroToCents, parseHours } from '../commonUtils';
 import { recalcStatement } from '../statementUtils';
 import { toEntryData } from '../data/entries';
@@ -21,9 +28,7 @@ async function getEditableStatement(statementId: Types.ObjectId | null, authQuer
   const statement = await Statement.findOne({ _id: statementId, ...authQuery }).session(session);
   if (!statement) return null;
   if (statement.status !== STATEMENT_STATUSES.draft) {
-    throw new Error(
-      `This entry is part of a statement that is already ${statement.status}. Revert the statement to draft to edit it.`,
-    );
+    throw new AppError('entryLocked', { status: statement.status });
   }
   return statement;
 }
@@ -35,15 +40,15 @@ function parseShift(formData: FormData) {
   const startTime = formData.get('startTime')?.toString() ?? '';
   const endTime = formData.get('endTime')?.toString() ?? '';
   if (!TIME_REGEX.test(startTime) || !TIME_REGEX.test(endTime)) {
-    throw new Error('Please enter a start and end time, e.g. 09:00 and 13:30');
+    throw new AppError('shiftTimesInvalid');
   }
 
   const breakInput = formData.get('breakMinutes')?.toString().trim();
   const breakMinutes = breakInput ? Number(breakInput) : 0;
-  if (!Number.isInteger(breakMinutes) || breakMinutes < 0) throw new Error('Please enter the break in whole minutes');
+  if (!Number.isInteger(breakMinutes) || breakMinutes < 0) throw new AppError('breakInvalid');
 
   const hours = calcShiftHours(startTime, endTime, breakMinutes);
-  if (hours == null) throw new Error('The break is longer than the time worked');
+  if (hours == null) throw new AppError('breakTooLong');
   return { hours, startTime, endTime, breakMinutes: breakMinutes || null };
 }
 
@@ -62,8 +67,8 @@ export async function saveEntry(
     const date = formData.get('date');
     const note = formData.get('note')?.toString().trim() || null;
 
-    if (!ENTRY_TYPES_ENUM.includes(type)) throw new Error('Invalid entry type');
-    if (!isDateKey(date)) throw new Error('Invalid date');
+    if (!ENTRY_TYPES_ENUM.includes(type)) throw new AppError('entryTypeInvalid');
+    if (!isDateKey(date)) throw new AppError('dateInvalid');
 
     const fields: Record<string, unknown> = { type, date, note };
 
@@ -72,15 +77,15 @@ export async function saveEntry(
         formData.get('hoursMode') === HOURS_MODES.times
           ? parseShift(formData)
           : { hours: parseHours(formData.get('hours')), startTime: null, endTime: null, breakMinutes: null };
-      if (shift.hours == null || shift.hours <= 0) throw new Error('Please enter the number of hours, e.g. 4 or 3:30');
+      if (shift.hours == null || shift.hours <= 0) throw new AppError('hoursInvalid');
       const rate = parseEuroToCents(formData.get('hourlyRate'));
-      if (rate == null) throw new Error('Please enter a valid hourly rate, e.g. 15,50');
+      if (rate == null) throw new AppError('hourlyRateInvalid');
       Object.assign(fields, { ...shift, hourlyRateCents: rate });
     } else {
       const amountCents = parseEuroToCents(formData.get('amount'));
-      if (amountCents == null) throw new Error('Please enter a valid amount, e.g. 45 or 45,50');
+      if (amountCents == null) throw new AppError('amountInvalid');
       const cut = parseDecimal(formData.get('cutPercent'));
-      if (cut == null) throw new Error('Please enter a valid cut percentage, e.g. 50');
+      if (cut == null) throw new AppError('cutInvalid');
       const description = formData.get('description')?.toString().trim() || null;
       Object.assign(fields, { amountCents, cutPercent: cut, description });
     }
@@ -89,10 +94,10 @@ export async function saveEntry(
     let data: EntryData;
 
     if (id) {
-      if (!isValidObjectId(id)) throw new Error('Entry not found');
+      if (!isValidObjectId(id)) throw new AppError('entryNotFound');
       data = await connection.transaction(async (session) => {
         const entry = await Entry.findOne({ _id: id, ...authQuery }).session(session);
-        if (!entry) throw new Error('Entry not found');
+        if (!entry) throw new AppError('entryNotFound');
         const statement = await getEditableStatement(entry.statementId, authQuery, session);
         entry.set(fields);
         await entry.save({ session });
@@ -105,14 +110,15 @@ export async function saveEntry(
     }
 
     updateUserData(authQuery.userId, 'entries', 'statements');
+    const t = await getActionTranslations('Actions');
     return {
       success: true,
       data,
-      message: id ? 'Entry updated' : 'Entry added',
+      message: id ? t('entryUpdated') : t('entryAdded'),
     };
   } catch (error) {
     console.error(error);
-    return { success: false, error: getErrorMessage(error) };
+    return { success: false, error: await getErrorMessage(error) };
   }
 }
 
@@ -123,11 +129,11 @@ export async function deleteEntry(id: string): Promise<ActionResult> {
   const { authQuery } = await requireAuth();
 
   try {
-    if (!isValidObjectId(id)) throw new Error('Entry not found');
+    if (!isValidObjectId(id)) throw new AppError('entryNotFound');
     const { connection } = await dbConnect();
     await connection.transaction(async (session) => {
       const entry = await Entry.findOne({ _id: id, ...authQuery }).session(session);
-      if (!entry) throw new Error('Entry not found');
+      if (!entry) throw new AppError('entryNotFound');
 
       const statement = await getEditableStatement(entry.statementId, authQuery, session);
       await entry.deleteOne({ session });
@@ -135,9 +141,10 @@ export async function deleteEntry(id: string): Promise<ActionResult> {
     });
 
     updateUserData(authQuery.userId, 'entries', 'statements');
-    return { success: true, message: 'Entry deleted' };
+    const t = await getActionTranslations('Actions');
+    return { success: true, message: t('entryDeleted') };
   } catch (error) {
     console.error(error);
-    return { success: false, error: getErrorMessage(error) };
+    return { success: false, error: await getErrorMessage(error) };
   }
 }

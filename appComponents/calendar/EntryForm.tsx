@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { ClockIcon, PlusIcon, ScissorsIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,12 +15,11 @@ import {
   calcEntryEarnings,
   calcShiftHours,
   centsToInput,
-  formatCents,
-  formatShiftDuration,
   parseDecimal,
   parseEuroToCents,
   parseHours,
 } from '@/lib/commonUtils';
+import { useFormatters } from '@/lib/formatters';
 import { ENTRY_TYPES, HOURS_MODES } from '@/models/constants/entryTypes';
 import type { DateKey, EntryData, EntryType, SettingsData } from '@/lib/types';
 
@@ -35,6 +35,8 @@ type EntryFormProps = {
 };
 
 function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps) {
+  const t = useTranslations('Calendar.entryForm');
+  const f = useFormatters();
   const [state, formAction, isPending] = useActionState(saveEntry, null);
   useActionToast(state, onSaved);
 
@@ -81,10 +83,10 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
       <Tabs value={type} onValueChange={(value) => setType(value as EntryType)}>
         <TabsList className="w-full">
           <TabsTrigger value={ENTRY_TYPES.hours}>
-            <ClockIcon /> Hours
+            <ClockIcon /> {t('hours')}
           </TabsTrigger>
           <TabsTrigger value={ENTRY_TYPES.treatment}>
-            <ScissorsIcon /> Treatment
+            <ScissorsIcon /> {t('treatment')}
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -94,13 +96,13 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
           <input type="hidden" name="hoursMode" value={hoursMode} />
           <Tabs value={hoursMode} onValueChange={(value) => setHoursMode(value as HoursMode)}>
             <TabsList variant="line">
-              <TabsTrigger value={HOURS_MODES.duration}>Duration</TabsTrigger>
-              <TabsTrigger value={HOURS_MODES.times}>Start–end</TabsTrigger>
+              <TabsTrigger value={HOURS_MODES.duration}>{t('duration')}</TabsTrigger>
+              <TabsTrigger value={HOURS_MODES.times}>{t('startEnd')}</TabsTrigger>
             </TabsList>
           </Tabs>
 
           {hoursMode === HOURS_MODES.duration ? (
-            <FormField id="hours" label="Hours" hint="E.g. 4, 3,5 or 3:30" required>
+            <FormField id="hours" label={t('hours')} hint={t('hoursHint')} required>
               <Input
                 id="hours"
                 name="hours"
@@ -114,7 +116,7 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
             </FormField>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              <FormField id="startTime" label="Start" required>
+              <FormField id="startTime" label={t('start')} required>
                 <Input
                   id="startTime"
                   name="startTime"
@@ -125,7 +127,7 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
                   required
                 />
               </FormField>
-              <FormField id="endTime" label="End" required>
+              <FormField id="endTime" label={t('end')} required>
                 <Input
                   id="endTime"
                   name="endTime"
@@ -136,7 +138,7 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
                 />
               </FormField>
               {showBreak ? (
-                <FormField id="breakMinutes" label="Break (min)" className="col-span-2">
+                <FormField id="breakMinutes" label={t('breakMinutes')} className="col-span-2">
                   <div className="flex gap-2">
                     <Input
                       id="breakMinutes"
@@ -149,7 +151,13 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
                       placeholder="30"
                       autoFocus={breakAdded}
                     />
-                    <Button type="button" variant="ghost" size="icon" onClick={removeBreak} aria-label="Remove break">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={removeBreak}
+                      aria-label={t('removeBreak')}
+                    >
                       <XIcon />
                     </Button>
                   </div>
@@ -162,20 +170,22 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
                   className="col-span-2 justify-self-start"
                   onClick={addBreak}
                 >
-                  <PlusIcon /> Add break
+                  <PlusIcon /> {t('addBreak')}
                 </Button>
               )}
               <p className="col-span-2 -mt-1 text-xs text-muted-foreground">
                 {shiftHours != null
-                  ? `${formatShiftDuration(shiftHours)}${startTime && endTime && endTime <= startTime ? ', ends the next day' : ''}`
+                  ? startTime && endTime && endTime <= startTime
+                    ? t('shiftDurationNextDay', { duration: f.shiftDuration(shiftHours) })
+                    : f.shiftDuration(shiftHours)
                   : startTime && endTime
-                    ? 'The break is longer than the time worked'
-                    : 'An end before the start means the next day'}
+                    ? t('breakTooLong')
+                    : t('endBeforeStartHint')}
               </p>
             </div>
           )}
 
-          <FormField id="hourlyRate" label="Hourly rate (€)" required>
+          <FormField id="hourlyRate" label={t('hourlyRate')} required>
             <Input
               id="hourlyRate"
               name="hourlyRate"
@@ -189,17 +199,17 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
         </>
       ) : (
         <>
-          <FormField id="description" label="Description" hint="E.g. the dog's name or the treatment">
+          <FormField id="description" label={t('description')} hint={t('descriptionHint')}>
             <Input
               id="description"
               name="description"
               type="text"
               defaultValue={entry?.description ?? ''}
-              placeholder="Bamboe – full trim"
+              placeholder={t('descriptionPlaceholder')}
             />
           </FormField>
           <div className="grid grid-cols-2 gap-3">
-            <FormField id="amount" label="Amount (€)" hint="What the customer paid" required>
+            <FormField id="amount" label={t('amount')} hint={t('amountHint')} required>
               <Input
                 id="amount"
                 name="amount"
@@ -211,7 +221,7 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
                 required
               />
             </FormField>
-            <FormField id="cutPercent" label="Your cut (%)" required>
+            <FormField id="cutPercent" label={t('cutPercent')} required>
               <Input
                 id="cutPercent"
                 name="cutPercent"
@@ -228,19 +238,22 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
         </>
       )}
 
-      <FormField id="note" label="Note (optional)">
+      <FormField id="note" label={t('note')}>
         <Textarea id="note" name="note" rows={2} defaultValue={entry?.note ?? ''} />
       </FormField>
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          Earns <span className="font-semibold text-foreground">{formatCents(preview)}</span>
+          {t.rich('earns', {
+            amount: f.cents(preview),
+            b: (chunks) => <span className="font-semibold text-foreground">{chunks}</span>,
+          })}
         </p>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" onClick={onCancel} disabled={isPending}>
-            Cancel
+            {t('cancel')}
           </Button>
-          <SubmitButton pending={isPending}>{entry ? 'Save' : 'Add'}</SubmitButton>
+          <SubmitButton pending={isPending}>{entry ? t('save') : t('add')}</SubmitButton>
         </div>
       </div>
     </form>
