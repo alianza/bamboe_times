@@ -79,6 +79,8 @@ Deploy to [Vercel](https://vercel.com) and add the environment variables above. 
 (`0.0.0.0/0`) since Vercel has no fixed IPs.
 
 To install it on a phone, open the site and choose **Add to Home Screen** (iOS Safari) or **Install app** (Android Chrome).
+On mobile, the saved **Main theme color** also updates the browser or installed app chrome where supported.
+Toast notifications appear at the top on narrow screens to keep the bottom navigation clear.
 
 ## Project structure
 

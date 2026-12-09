@@ -3,9 +3,11 @@ import Link from 'next/link';
 import { DogIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import NavLinks from '@/appComponents/layout/NavLinks';
+import PwaThemeColor from '@/appComponents/layout/PwaThemeColor';
 import UserMenu from '@/appComponents/layout/UserMenu';
 import { getSettings } from '@/lib/data/settings';
 import { getCurrentUser } from '@/lib/serverUtils';
+import { THEME_COLOR_PALETTE } from '@/models/constants/themeColors';
 
 async function CurrentUserMenu() {
   const { name, email, image } = await getCurrentUser();
@@ -18,7 +20,12 @@ async function CurrentUserMenu() {
  */
 async function ThemeColor() {
   const { themeColor } = await getSettings();
-  return <span hidden data-theme-color={themeColor} />;
+  return (
+    <>
+      <span hidden data-theme-color={themeColor} />
+      <PwaThemeColor color={THEME_COLOR_PALETTE[themeColor].swatch} />
+    </>
+  );
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
