@@ -61,9 +61,15 @@ function StatusActions({ statement }: { statement: StatementData }) {
         </>
       )}
       {status === STATEMENT_STATUSES.paid && (
-        <Button variant="ghost" onClick={() => changeStatus(STATEMENT_STATUSES.sent)} disabled={isPending}>
-          {spinner || <Undo2Icon />} Mark as not paid
-        </Button>
+        <ConfirmButton
+          variant="ghost"
+          title="Mark as not paid?"
+          description="The report goes back to sent, as if the payment hasn't been received yet."
+          confirmLabel="Mark as not paid"
+          action={() => setStatementStatus(id, STATEMENT_STATUSES.sent)}
+        >
+          <Undo2Icon /> Mark as not paid
+        </ConfirmButton>
       )}
     </div>
   );
