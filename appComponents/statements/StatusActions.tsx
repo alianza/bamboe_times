@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { CheckCheckIcon, Loader2Icon, SendIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ConfirmButton from '@/appComponents/common/ConfirmButton';
+import { celebratePaid } from '@/appComponents/common/celebratePaid';
 import { deleteStatement, setStatementStatus } from '@/lib/actions/statements';
 import { formatCents } from '@/lib/commonUtils';
 import { STATEMENT_STATUSES } from '@/models/constants/statementStatuses';
@@ -51,7 +52,11 @@ function StatusActions({ statement }: { statement: StatementData }) {
             title="Mark as paid?"
             description={`Did you receive ${formatCents(statement.totals.totalCents)} for this period?`}
             confirmLabel="Yes, mark as paid"
-            action={() => setStatementStatus(id, STATEMENT_STATUSES.paid)}
+            action={async () => {
+              const result = await setStatementStatus(id, STATEMENT_STATUSES.paid);
+              if (result.success) celebratePaid();
+              return result;
+            }}
           >
             <CheckCheckIcon /> Mark as paid
           </ConfirmButton>

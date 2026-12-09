@@ -3,8 +3,11 @@
 Time & earnings registration for (dog grooming) salon work. Register your worked hours and treatments on a calendar,
 bundle a period into a report, send it to your employer via WhatsApp or PDF, and keep track of what's been sent and paid.
 
-Visitors can switch between a sample calendar and draft report on the home page without creating an account. Signed-in
-users opening the home page go straight to their own calendar.
+Visitors can explore a sample week and move its report from draft to sent to paid without creating an account. The home
+page also shows clickable desktop thumbnails of the calendar, draft report, and report overview. These screenshots use
+seeded demo data, match the active light or dark theme, and enlarge in a dialog without leaving the page.
+Signed-in users opening the home page go straight to their own calendar. Marking a report as paid celebrates with confetti
+in both the sample and the app, unless reduced motion is enabled.
 
 - **Hours**: hours × hourly rate
 - **Treatments**: amount the customer paid × your cut (%)

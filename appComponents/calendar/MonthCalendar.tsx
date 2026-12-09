@@ -3,12 +3,12 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeftIcon, ChevronRightIcon, FilePlus2Icon } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { PendingIcon, PendingLabel } from '@/appComponents/common/LinkPending';
 import { StatusDot } from '@/appComponents/common/StatusBadge';
 import { useToday } from '@/hooks/use-today';
+import { CalendarDay, CalendarWeekdays } from './CalendarDay';
 import DayEditor from './DayEditor';
 import {
   calcTotals,
@@ -149,45 +149,17 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
               <ul className="overflow-hidden rounded-xl border">
                 {days.map((date) => {
                   const dayEntries = entriesByDate.get(date) ?? [];
-                  const totals = dayEntries.length ? calcTotals(dayEntries) : null;
-                  const details = totals && [
-                    totals.totalHours > 0 && formatHours(totals.totalHours),
-                    totals.treatmentCount > 0 && `${totals.treatmentCount} treatment${sOrNoS(totals.treatmentCount)}`,
-                  ];
-
                   return (
                     <li key={date} className="not-last:border-b">
-                      <button
-                        type="button"
-                        onClick={() => selectDate(date)}
-                        className={cn(
-                          'flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left',
-                          'transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none',
-                          !monthly && inPeriod(date, period) && 'bg-primary/5',
-                        )}
-                        aria-label={`${formatDateKey(date, 'EEEE d MMMM')}${totals ? `, ${formatCents(totals.totalCents)}` : ''}`}
-                      >
-                        <span
-                          className={cn(
-                            'flex size-10 shrink-0 flex-col items-center justify-center rounded-lg leading-none',
-                            date === today ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
-                          )}
-                        >
-                          <span className="text-[0.65rem] uppercase">{formatDateKey(date, 'EEE')}</span>
-                          <span className={cn('text-base font-semibold', date !== today && 'text-foreground')}>
-                            {Number(date.slice(8))}
-                          </span>
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                          {details?.filter(Boolean).join(' · ')}
-                        </span>
-                        {totals && (
-                          <span className="flex items-center gap-2">
-                            <span className="font-semibold tabular-nums">{formatCents(totals.totalCents)}</span>
-                            <StatusDot status={getDayStatus(dayEntries)} />
-                          </span>
-                        )}
-                      </button>
+                      <CalendarDay
+                        date={date}
+                        totals={dayEntries.length ? calcTotals(dayEntries) : null}
+                        status={dayEntries.length ? getDayStatus(dayEntries) : undefined}
+                        variant="row"
+                        today={date === today}
+                        inPeriod={!monthly && inPeriod(date, period)}
+                        onSelect={selectDate}
+                      />
                     </li>
                   );
                 })}
@@ -199,62 +171,24 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
 
       {/* Desktop: the month as a grid of weeks */}
       <div className="hidden overflow-hidden rounded-xl border sm:block">
-        <div className="grid grid-cols-7 border-b bg-muted/50 text-center text-xs font-medium text-muted-foreground">
-          {weeks[0].map((date) => (
-            <div key={date} className="py-2">
-              {formatDateKey(date, 'EEEEEE')}
-            </div>
-          ))}
-        </div>
+        <CalendarWeekdays week={weeks[0]} />
         {weeks.map((week) => (
           <div key={week[0]} className="grid grid-cols-7 not-last:border-b">
             {week.map((date) => {
               const dayEntries = entriesByDate.get(date) ?? [];
-              const totals = dayEntries.length ? calcTotals(dayEntries) : null;
-              const inMonth = date.startsWith(monthKey);
-
               return (
-                <button
+                <CalendarDay
                   key={date}
-                  type="button"
-                  onClick={() => selectDate(date)}
-                  className={cn(
-                    'flex min-h-16 flex-col items-stretch gap-0.5 p-1 text-left not-last:border-r sm:min-h-24 sm:p-2',
-                    'transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none',
-                    !inMonth && 'bg-muted/30 text-muted-foreground',
-                    !monthly && inPeriod(date, period) && 'bg-primary/5',
-                  )}
-                  aria-label={`${formatDateKey(date, 'EEEE d MMMM')}${totals ? `, ${formatCents(totals.totalCents)}` : ''}`}
-                >
-                  <span className="flex items-center justify-between">
-                    <span
-                      className={cn(
-                        'flex size-6 items-center justify-center rounded-full text-xs sm:text-sm',
-                        date === today && 'bg-primary font-semibold text-primary-foreground',
-                      )}
-                    >
-                      {Number(date.slice(8))}
-                    </span>
-                    {dayEntries.length > 0 && <StatusDot status={getDayStatus(dayEntries)} />}
-                  </span>
-                  {totals && (
-                    <>
-                      <span className="truncate text-[0.65rem] font-semibold tabular-nums sm:text-xs">
-                        {formatCents(totals.totalCents)}
-                      </span>
-                      {totals.totalHours > 0 && (
-                        <span className="hidden truncate text-xs text-muted-foreground sm:block">
-                          {formatHours(totals.totalHours)}
-                        </span>
-                      )}
-                      {totals.treatmentCount > 0 && (
-                        <span className="hidden truncate text-xs text-muted-foreground sm:block">
-                          {totals.treatmentCount} ✂
-                        </span>
-                      )}
-                    </>
-                  )}
-                </button>
+                  date={date}
+                  totals={dayEntries.length ? calcTotals(dayEntries) : null}
+                  status={dayEntries.length ? getDayStatus(dayEntries) : undefined}
+                  variant="cell"
+                  today={date === today}
+                  inMonth={date.startsWith(monthKey)}
+                  inPeriod={!monthly && inPeriod(date, period)}
+                  className="min-h-24 p-2"
+                  onSelect={selectDate}
+                />
               );
             })}
           </div>

@@ -3,6 +3,13 @@ import Link from 'next/link';
 import { ArrowDownIcon, ArrowRightIcon, DogIcon, FileCheckIcon, FolderOpenIcon, SendIcon } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import SamplePreview from '@/appComponents/landing/SamplePreview';
+import ScreenshotPreview from '@/appComponents/landing/ScreenshotPreview';
+import desktopCalendar from '@/appComponents/landing/screenshots/desktop-calendar.webp';
+import desktopCalendarDark from '@/appComponents/landing/screenshots/desktop-calendar-dark.webp';
+import earningsReport from '@/appComponents/landing/screenshots/earnings-report.webp';
+import earningsReportDark from '@/appComponents/landing/screenshots/earnings-report-dark.webp';
+import reportOverview from '@/appComponents/landing/screenshots/report-overview.webp';
+import reportOverviewDark from '@/appComponents/landing/screenshots/report-overview-dark.webp';
 
 export const metadata: Metadata = {
   description:
@@ -35,16 +42,25 @@ const steps = [
     title: 'Log your work',
     description:
       'Add hours or treatments to the calendar. Set your usual hourly rate or commission so it is filled in for you.',
+    screenshots: { light: desktopCalendar, dark: desktopCalendarDark },
+    screen: 'Desktop calendar',
+    alt: 'A month grid with daily earnings and colored report statuses.',
   },
   {
     title: 'Review your earnings',
     description:
       'Bundle a week, two weeks or a month into a draft report. Check the entries and the calculated total before sharing.',
+    screenshots: { light: earningsReport, dark: earningsReportDark },
+    screen: 'Draft earnings report',
+    alt: 'A draft report with the amount earned, WhatsApp and PDF sharing options, and an itemized list of entries.',
   },
   {
     title: 'Share and track payment',
     description:
       'Share your report via WhatsApp or as a PDF, then mark it as sent or paid so you know what still needs a follow-up.',
+    screenshots: { light: reportOverview, dark: reportOverviewDark },
+    screen: 'Report overview',
+    alt: 'The reports list with Draft, Sent and Paid filters and an Awaiting payment total.',
   },
 ];
 
@@ -130,19 +146,27 @@ export default function HomePage() {
             <h2 id="steps-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
               How it works
             </h2>
-            <ol className="mt-6 grid gap-6 md:grid-cols-3 md:gap-8">
-              {steps.map(({ title, description }, index) => (
-                <li key={title} className="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
-                  >
-                    {index + 1}
-                  </span>
-                  <div>
-                    <h3 className="pt-1 font-semibold">{title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
-                  </div>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              These desktop screenshots use sample data. Select a screenshot to enlarge it.
+            </p>
+            <ol className="mx-auto mt-6 grid max-w-xl gap-6 md:max-w-none md:grid-cols-3">
+              {steps.map(({ title, description, screenshots, screen, alt }, index) => (
+                <li key={title}>
+                  <figure className="flex h-full min-w-0 flex-col rounded-2xl border bg-card p-4 sm:p-5">
+                    <figcaption className="mb-4 flex items-start gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+                      >
+                        {index + 1}
+                      </span>
+                      <div>
+                        <h3 className="pt-1 font-semibold">{title}</h3>
+                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                      </div>
+                    </figcaption>
+                    <ScreenshotPreview screenshots={screenshots} screen={screen} alt={alt} />
+                  </figure>
                 </li>
               ))}
             </ol>
