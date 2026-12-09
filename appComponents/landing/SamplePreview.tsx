@@ -94,7 +94,11 @@ export default function SamplePreview() {
           </p>
           <ul className="overflow-hidden rounded-xl border">
             {sampleWeek.map((date) => (
-              <li key={date} className="not-last:border-b">
+              <li
+                key={date}
+                // Round the selected ring of the outer rows to the list's inner corners
+                className="not-last:border-b first:*:rounded-t-[calc(var(--radius-xl)-1px)] last:*:rounded-b-[calc(var(--radius-xl)-1px)]"
+              >
                 <CalendarDay
                   date={date}
                   totals={totalsByDay.get(date) ?? null}

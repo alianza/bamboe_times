@@ -13,7 +13,8 @@ export default {
   callbacks: {
     authorized({ auth, request }) {
       if (request.nextUrl.pathname !== '/') return !!auth?.user;
-      if (!auth?.user) return true;
+      // Signed-in users go to their calendar, unless they open the home page with "/?home"
+      if (!auth?.user || request.nextUrl.searchParams.has('home')) return true;
 
       return NextResponse.redirect(new URL('/calendar', request.nextUrl));
     },

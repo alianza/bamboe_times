@@ -23,12 +23,7 @@ async function CurrentUserMenu() {
  */
 async function ThemeColor() {
   const { themeColor } = await getSettings();
-  return (
-    <>
-      <span hidden data-theme-color={themeColor} />
-      <PwaThemeColor color={THEME_COLOR_PALETTE[themeColor].swatch} />
-    </>
-  );
+  return <PwaThemeColor themeColor={themeColor} color={THEME_COLOR_PALETTE[themeColor].swatch} />;
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {

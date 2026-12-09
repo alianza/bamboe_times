@@ -2,8 +2,11 @@
 
 import { useEffect } from 'react';
 import { MOBILE_MEDIA_QUERY } from '@/hooks/use-mobile';
+import type { ThemeColor } from '@/models/constants/themeColors';
 
-export default function PwaThemeColor({ color }: { color: string }) {
+type PwaThemeColorProps = { themeColor: ThemeColor; color: string };
+
+export default function PwaThemeColor({ themeColor, color }: PwaThemeColorProps) {
   useEffect(() => {
     const meta = document.createElement('meta');
     meta.name = 'theme-color';
@@ -15,10 +18,14 @@ export default function PwaThemeColor({ color }: { color: string }) {
   }, [color]);
 
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 h-[env(safe-area-inset-bottom)]"
-      style={{ backgroundColor: color }}
-    />
+    <>
+      {/* Colors the whole page via globals.css; ignored inside routes Next.js keeps hidden (React Activity) */}
+      <span hidden data-theme-color={themeColor} />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 h-[env(safe-area-inset-bottom)]"
+        style={{ backgroundColor: color }}
+      />
+    </>
   );
 }

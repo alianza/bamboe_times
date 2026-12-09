@@ -1,8 +1,9 @@
 'use client';
 
 import { useTransition } from 'react';
+import Link from 'next/link';
 import { useTheme } from 'next-themes';
-import { LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { HouseIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -67,6 +68,9 @@ function UserMenu({ name, email, image }: UserMenuProps) {
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link href="/?home" />}>
+          <HouseIcon /> Home page
+        </DropdownMenuItem>
         <DropdownMenuItem disabled={isPending} onClick={() => startTransition(() => signOutAction())}>
           <LogOutIcon /> Sign out
         </DropdownMenuItem>

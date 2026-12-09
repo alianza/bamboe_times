@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowDownIcon, ArrowRightIcon, DogIcon, FileCheckIcon, FolderOpenIcon, SendIcon } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import SamplePreview from '@/appComponents/landing/SamplePreview';
+import SessionSwitch from '@/appComponents/landing/SessionSwitch';
 import ScreenshotPreview from '@/appComponents/landing/ScreenshotPreview';
 import desktopCalendar from '@/appComponents/landing/screenshots/desktop-calendar.webp';
 import desktopCalendarDark from '@/appComponents/landing/screenshots/desktop-calendar-dark.webp';
@@ -85,9 +86,18 @@ export default function HomePage() {
             >
               How it works
             </a>
-            <Link href="/login" className={buttonVariants({ variant: 'outline', className: 'h-10 px-4' })}>
-              Sign in
-            </Link>
+            <SessionSwitch
+              signedOut={
+                <Link href="/login" className={buttonVariants({ variant: 'outline', className: 'h-10 px-4' })}>
+                  Sign in
+                </Link>
+              }
+              signedIn={
+                <Link href="/calendar" className={buttonVariants({ className: 'h-10 px-4' })}>
+                  Open app <ArrowRightIcon aria-hidden="true" />
+                </Link>
+              }
+            />
           </div>
         </nav>
       </header>
@@ -109,14 +119,31 @@ export default function HomePage() {
                 <a href="#sample" className={buttonVariants({ size: 'lg', className: 'h-11 px-4' })}>
                   Try the sample <ArrowDownIcon aria-hidden="true" />
                 </a>
-                <Link
-                  href="/signup"
-                  className={buttonVariants({ variant: 'outline', size: 'lg', className: 'h-11 px-4' })}
-                >
-                  Create an account
-                </Link>
+                <SessionSwitch
+                  signedOut={
+                    <Link
+                      href="/signup"
+                      className={buttonVariants({ variant: 'outline', size: 'lg', className: 'h-11 px-4' })}
+                    >
+                      Create an account
+                    </Link>
+                  }
+                  signedIn={
+                    <Link
+                      href="/calendar"
+                      className={buttonVariants({ variant: 'outline', size: 'lg', className: 'h-11 px-4' })}
+                    >
+                      Open your calendar
+                    </Link>
+                  }
+                />
               </div>
-              <p className="mt-3 text-sm text-muted-foreground">No account needed to try the sample.</p>
+              <p className="mt-3 text-sm text-muted-foreground">
+                <SessionSwitch
+                  signedOut="No account needed to try the sample."
+                  signedIn="You're signed in. Pick up where you left off."
+                />
+              </p>
             </div>
             <section id="sample" aria-label="Interactive app preview" className="min-w-0 scroll-mt-4">
               <SamplePreview />
@@ -185,9 +212,18 @@ export default function HomePage() {
               Log your first hours or treatment and see what you earned.
             </p>
           </div>
-          <Link href="/signup" className={buttonVariants({ size: 'lg', className: 'h-11 px-4' })}>
-            Create an account <ArrowRightIcon aria-hidden="true" />
-          </Link>
+          <SessionSwitch
+            signedOut={
+              <Link href="/signup" className={buttonVariants({ size: 'lg', className: 'h-11 px-4' })}>
+                Create an account <ArrowRightIcon aria-hidden="true" />
+              </Link>
+            }
+            signedIn={
+              <Link href="/calendar" className={buttonVariants({ size: 'lg', className: 'h-11 px-4' })}>
+                Log your next shift <ArrowRightIcon aria-hidden="true" />
+              </Link>
+            }
+          />
         </section>
       </main>
     </div>

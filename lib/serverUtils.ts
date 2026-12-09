@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { updateTag } from 'next/cache';
+import { connection } from 'next/server';
 import { Error as MongooseError } from 'mongoose';
 import { auth } from '@/auth';
 
@@ -24,6 +25,12 @@ export async function getCurrentUser(): Promise<CurrentUser> {
   const { id, name, email, image } = session.user;
   return { id, name, email, image };
 }
+
+/** Whether a visitor of a public page is signed in. Deduplicated per request. */
+export const isSignedIn = cache(async () => {
+  await connection(); // NextAuth uses crypto before reading the request; render at request time
+  return !!(await auth())?.user?.id;
+});
 
 /**
  * Re-read the session inside a Server Action, so it authorizes itself instead of trusting a cached value.
