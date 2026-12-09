@@ -1,0 +1,275 @@
+import {
+  buildReportText,
+  buildWhatsAppUrl,
+  calcEntryEarnings,
+  calcTotals,
+  formatCents,
+  formatPeriod,
+  formatShortRange,
+  getMonthGrid,
+  getWeekNumber,
+  getRangePresets,
+  getDefaultReportPeriod,
+  getPeriod,
+  getPeriodsInRange,
+  shiftPeriod,
+  normalizePhone,
+  parseDecimal,
+  parseEuroToCents,
+  parseHours,
+  shiftMonth,
+} from '@/lib/commonUtils';
+import type { CalcEntry } from '@/lib/types';
+
+describe('Money', () => {
+  it.each`
+    cents     | expected
+    ${0}      | ${'€0.00'}
+    ${1250}   | ${'€12.50'}
+    ${123456} | ${'€1,234.56'}
+  `('formatCents($cents) -> $expected', ({ cents, expected }) => {
+    expect(formatCents(cents)).toBe(expected);
+  });
+
+  it.each`
+    input         | expected
+    ${'12'}       | ${1200}
+    ${'12.5'}     | ${1250}
+    ${'12,50'}    | ${1250}
+    ${'€ 12,50'}  | ${1250}
+    ${'1.234,56'} | ${123456}
+    ${'1,234.56'} | ${123456}
+    ${'0.1'}      | ${10}
+    ${'19.99'}    | ${1999}
+    ${''}         | ${null}
+    ${'abc'}      | ${null}
+    ${'12,50,1'}  | ${null}
+    ${null}       | ${null}
+  `('parseEuroToCents($input) -> $expected', ({ input, expected }) => {
+    expect(parseEuroToCents(input)).toBe(expected);
+  });
+
+  it.each`
+    input     | expected
+    ${'3'}    | ${3}
+    ${'3,5'}  | ${3.5}
+    ${'3:30'} | ${3.5}
+    ${'7:45'} | ${7.75}
+    ${'x'}    | ${null}
+  `('parseHours($input) -> $expected', ({ input, expected }) => {
+    expect(parseHours(input)).toBe(expected);
+  });
+
+  it('parseDecimal handles negative numbers', () => {
+    expect(parseDecimal('-2,5')).toBe(-2.5);
+  });
+});
+
+describe('Calculations', () => {
+  it.each`
+    entry                                                       | expected
+    ${{ type: 'hours', hours: 4, hourlyRateCents: 1500 }}       | ${6000}
+    ${{ type: 'hours', hours: 3.5, hourlyRateCents: 1525 }}     | ${5338}
+    ${{ type: 'hours', hours: 1 / 3, hourlyRateCents: 1500 }}   | ${500}
+    ${{ type: 'treatment', amountCents: 6000, cutPercent: 50 }} | ${3000}
+    ${{ type: 'treatment', amountCents: 4550, cutPercent: 45 }} | ${2048}
+    ${{ type: 'treatment', amountCents: 6000, cutPercent: 0 }}  | ${0}
+  `('calcEntryEarnings($entry) -> $expected', ({ entry, expected }) => {
+    expect(calcEntryEarnings(entry)).toBe(expected);
+  });
+
+  it('calcTotals sums hours and treatments separately', () => {
+    const entries: CalcEntry[] = [
+      { type: 'hours', hours: 4, hourlyRateCents: 1500 },
+      { type: 'hours', hours: 3.5, hourlyRateCents: 1500 },
+      { type: 'treatment', amountCents: 6000, cutPercent: 50 },
+      { type: 'treatment', amountCents: 4000, cutPercent: 40 },
+    ];
+
+    expect(calcTotals(entries)).toEqual({
+      totalHours: 7.5,
+      hoursPayCents: 11250,
+      treatmentCount: 2,
+      treatmentGrossCents: 10000,
+      treatmentEarningsCents: 4600,
+      totalCents: 15850,
+    });
+  });
+
+  it('calcTotals of no entries is all zeros', () => {
+    expect(calcTotals([]).totalCents).toBe(0);
+  });
+});
+
+describe('Dates', () => {
+  it('getMonthGrid starts on Monday and contains full weeks', () => {
+    const grid = getMonthGrid('2026-12', 1);
+    expect(grid[0][0]).toBe('2026-11-30');
+    expect(grid.at(-1)!.at(-1)).toBe('2027-01-03');
+    grid.forEach((week) => expect(week).toHaveLength(7));
+  });
+
+  it('getMonthGrid can start on Sunday', () => {
+    expect(getMonthGrid('2026-12', 0)[0][0]).toBe('2026-11-29');
+  });
+
+  it.each`
+    month        | amount | expected
+    ${'2026-12'} | ${1}   | ${'2027-01'}
+    ${'2026-01'} | ${-1}  | ${'2025-12'}
+    ${'2026-05'} | ${0}   | ${'2026-05'}
+  `('shiftMonth($month, $amount) -> $expected', ({ month, amount, expected }) => {
+    expect(shiftMonth(month, amount)).toBe(expected);
+  });
+
+  it('getRangePresets returns week and month ranges', () => {
+    const presets = getRangePresets(new Date(2026, 11, 8), 1);
+    expect(presets.find(({ label }) => label === 'This week')).toMatchObject({ from: '2026-12-07', to: '2026-12-13' });
+    expect(presets.find(({ label }) => label === 'Last week')).toMatchObject({ from: '2026-11-30', to: '2026-12-06' });
+    expect(presets.find(({ label }) => label === 'Last 2 weeks')).toMatchObject({
+      from: '2026-11-23',
+      to: '2026-12-06',
+    });
+    expect(presets.find(({ label }) => label === 'Last month')).toMatchObject({ from: '2026-11-01', to: '2026-11-30' });
+    expect(presets[0].label).toBe('Last week');
+  });
+
+  it.each`
+    interval      | first
+    ${'weekly'}   | ${'Last week'}
+    ${'biweekly'} | ${'Last 2 weeks'}
+    ${'monthly'}  | ${'Last month'}
+  `('getRangePresets puts $first first for $interval reports', ({ interval, first }) => {
+    const presets = getRangePresets(new Date(2026, 11, 8), 1, interval);
+    expect(presets[0].label).toBe(first);
+    expect(presets).toHaveLength(5);
+  });
+
+  it.each`
+    interval      | oldest          | expected
+    ${'weekly'}   | ${null}         | ${{ from: '2026-11-30', to: '2026-12-06' }}
+    ${'weekly'}   | ${'2026-12-08'} | ${{ from: '2026-11-30', to: '2026-12-06' }}
+    ${'weekly'}   | ${'2026-12-02'} | ${{ from: '2026-11-30', to: '2026-12-06' }}
+    ${'weekly'}   | ${'2026-11-18'} | ${{ from: '2026-11-16', to: '2026-11-22' }}
+    ${'biweekly'} | ${null}         | ${{ from: '2026-11-23', to: '2026-12-06' }}
+    ${'biweekly'} | ${'2026-12-02'} | ${{ from: '2026-11-23', to: '2026-12-06' }}
+    ${'biweekly'} | ${'2026-11-25'} | ${{ from: '2026-11-23', to: '2026-12-06' }}
+    ${'biweekly'} | ${'2026-11-18'} | ${{ from: '2026-11-16', to: '2026-11-29' }}
+    ${'monthly'}  | ${null}         | ${{ from: '2026-11-01', to: '2026-11-30' }}
+    ${'monthly'}  | ${'2026-12-02'} | ${{ from: '2026-11-01', to: '2026-11-30' }}
+    ${'monthly'}  | ${'2026-10-18'} | ${{ from: '2026-10-01', to: '2026-10-31' }}
+  `(
+    'getDefaultReportPeriod $interval with oldest unreported $oldest -> $expected.from',
+    ({ interval, oldest, expected }) => {
+      expect(getDefaultReportPeriod(new Date(2026, 11, 8), { interval, weekStartsOn: 1 }, oldest)).toEqual(expected);
+    },
+  );
+
+  it('getPeriod aligns bi-weekly periods to the anchor', () => {
+    const options = { interval: 'biweekly', weekStartsOn: 1, anchor: '2026-11-16' } as const;
+    expect(getPeriod('2026-12-08', options)).toEqual({ from: '2026-11-30', to: '2026-12-13' });
+    expect(getPeriod('2026-11-29', options)).toEqual({ from: '2026-11-16', to: '2026-11-29' });
+    expect(getPeriod('2026-11-10', options)).toEqual({ from: '2026-11-02', to: '2026-11-15' });
+  });
+
+  it('getPeriod & shiftPeriod handle weeks and months', () => {
+    expect(getPeriod('2026-12-08', { interval: 'weekly', weekStartsOn: 0 })).toEqual({
+      from: '2026-12-06',
+      to: '2026-12-12',
+    });
+    const december = getPeriod('2026-12-08', { interval: 'monthly', weekStartsOn: 1 });
+    expect(december).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    expect(shiftPeriod(december, -1, 'monthly')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(shiftPeriod(december, 2, 'monthly')).toEqual({ from: '2027-02-01', to: '2027-02-28' });
+  });
+
+  it('getPeriodsInRange returns all overlapping periods', () => {
+    const periods = getPeriodsInRange('2026-11-30', '2027-01-03', {
+      interval: 'biweekly',
+      weekStartsOn: 1,
+      anchor: '2026-11-23',
+    });
+    expect(periods).toEqual([
+      { from: '2026-11-23', to: '2026-12-06' },
+      { from: '2026-12-07', to: '2026-12-20' },
+      { from: '2026-12-21', to: '2027-01-03' },
+    ]);
+  });
+
+  it.each`
+    from            | to              | expected
+    ${'2026-12-01'} | ${'2026-12-07'} | ${'Tue 1 Dec – Mon 7 Dec 2026'}
+    ${'2026-12-29'} | ${'2027-01-04'} | ${'Tue 29 Dec 2026 – Mon 4 Jan 2027'}
+    ${'2026-12-08'} | ${'2026-12-08'} | ${'Tue 8 Dec 2026'}
+  `('formatPeriod($from, $to) -> $expected', ({ from, to, expected }) => {
+    expect(formatPeriod(from, to)).toBe(expected);
+  });
+});
+
+describe('Sharing', () => {
+  it.each`
+    phone                 | expected
+    ${'06 1234 5678'}     | ${'31612345678'}
+    ${'+31 6 1234 5678'}  | ${'31612345678'}
+    ${'0031612345678'}    | ${'31612345678'}
+    ${'+32 (470) 123456'} | ${'32470123456'}
+  `('normalizePhone($phone) -> $expected', ({ phone, expected }) => {
+    expect(normalizePhone(phone)).toBe(expected);
+  });
+
+  it('buildWhatsAppUrl encodes the text and phone', () => {
+    expect(buildWhatsAppUrl('Hi *there*\n€5', '0612345678')).toBe(
+      'https://wa.me/31612345678?text=Hi%20*there*%0A%E2%82%AC5',
+    );
+    expect(buildWhatsAppUrl('Hi')).toBe('https://wa.me/?text=Hi');
+  });
+
+  it('buildReportText lists hours, treatments and the total', () => {
+    const entries = [
+      { date: '2026-12-02', type: 'treatment' as const, description: 'Poodle trim', amountCents: 6000, cutPercent: 50 },
+      { date: '2026-12-01', type: 'hours' as const, hours: 4, hourlyRateCents: 1500 },
+    ];
+    const text = buildReportText({
+      settings: { displayName: 'Lisa', employerName: 'Salon' },
+      periodStart: '2026-12-01',
+      periodEnd: '2026-12-07',
+      entries,
+      totals: calcTotals(entries),
+    });
+
+    expect(text).toBe(
+      [
+        '*Work report – Lisa*',
+        'Period: Tue 1 Dec – Mon 7 Dec 2026',
+        '',
+        '*Hours*',
+        'Tue 1 Dec: 4 h × €15.00 = €60.00',
+        'Subtotal: 4 h = €60.00',
+        '',
+        '*Treatments*',
+        'Wed 2 Dec: Poodle trim – €60.00 × 50% = €30.00',
+        'Subtotal: 1 treatment, €60.00 gross = €30.00',
+        '',
+        '*Total: €90.00*',
+      ].join('\n'),
+    );
+  });
+});
+
+describe('Week labels', () => {
+  it('uses ISO week numbers when weeks start on Monday', () => {
+    expect(getWeekNumber('2026-12-07', 1)).toBe(50);
+    expect(getWeekNumber('2026-12-28', 1)).toBe(53);
+    expect(getWeekNumber('2027-01-04', 1)).toBe(1);
+  });
+
+  it('uses US week numbers when weeks start on Sunday', () => {
+    expect(getWeekNumber('2026-12-06', 0)).toBe(50);
+    expect(getWeekNumber('2026-12-27', 0)).toBe(1);
+  });
+
+  it('formats short ranges', () => {
+    expect(formatShortRange('2026-12-07', '2026-12-13')).toBe('7 – 13 Dec');
+    expect(formatShortRange('2026-12-28', '2027-01-03')).toBe('28 Dec – 3 Jan');
+  });
+});
