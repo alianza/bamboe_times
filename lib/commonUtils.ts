@@ -81,6 +81,14 @@ export function parseHours(input: FormDataEntryValue | string | null | undefined
  */
 export const formatHours = (hours: number) => `${Math.round(hours * 100) / 100} h`;
 
+export function formatShiftDuration(hours: number): string {
+  const totalMinutes = Math.round(hours * 60);
+  const wholeHours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (!wholeHours) return `${minutes} min`;
+  return minutes ? `${wholeHours} h ${minutes} min` : `${wholeHours} h`;
+}
+
 const MINUTES_PER_DAY = 24 * 60;
 
 const timeToMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));

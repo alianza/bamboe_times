@@ -7,6 +7,7 @@ import {
   formatCents,
   formatEntryHours,
   formatPeriod,
+  formatShiftDuration,
   formatShortRange,
   getMonthGrid,
   getWeekNumber,
@@ -78,6 +79,15 @@ describe('Money', () => {
     ${'24:00'} | ${'10:00'} | ${0}         | ${null}
   `('calcShiftHours($start, $end, $breakMinutes) -> $expected', ({ start, end, breakMinutes, expected }) => {
     expect(calcShiftHours(start, end, breakMinutes)).toBe(expected);
+  });
+
+  it.each([
+    [5.5, '5 h 30 min'],
+    [5, '5 h'],
+    [1 / 3, '20 min'],
+    [121 / 60, '2 h 1 min'],
+  ])('formats a shift of %s hours as %s', (hours, expected) => {
+    expect(formatShiftDuration(hours)).toBe(expected);
   });
 
   it.each`

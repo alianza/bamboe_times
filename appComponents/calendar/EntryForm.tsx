@@ -15,7 +15,7 @@ import {
   calcShiftHours,
   centsToInput,
   formatCents,
-  formatHours,
+  formatShiftDuration,
   parseDecimal,
   parseEuroToCents,
   parseHours,
@@ -167,7 +167,7 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
               )}
               <p className="col-span-2 -mt-1 text-xs text-muted-foreground">
                 {shiftHours != null
-                  ? `${formatHours(shiftHours)}${startTime && endTime && endTime <= startTime ? ', ends the next day' : ''}`
+                  ? `${formatShiftDuration(shiftHours)}${startTime && endTime && endTime <= startTime ? ', ends the next day' : ''}`
                   : startTime && endTime
                     ? 'The break is longer than the time worked'
                     : 'An end before the start means the next day'}
