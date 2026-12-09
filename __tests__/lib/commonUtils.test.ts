@@ -6,8 +6,8 @@ import {
   calcTotals,
   formatCents,
   formatEntryHours,
+  formatHours,
   formatPeriod,
-  formatShiftDuration,
   formatShortRange,
   getMonthGrid,
   getWeekNumber,
@@ -53,12 +53,19 @@ describe('Money', () => {
   });
 
   it.each`
-    input     | expected
-    ${'3'}    | ${3}
-    ${'3,5'}  | ${3.5}
-    ${'3:30'} | ${3.5}
-    ${'7:45'} | ${7.75}
-    ${'x'}    | ${null}
+    input                       | expected
+    ${'3'}                      | ${3}
+    ${'3,5'}                    | ${3.5}
+    ${'3.5'}                    | ${3.5}
+    ${'3:30'}                   | ${3.5}
+    ${'7:45'}                   | ${7.75}
+    ${'6 hours and 30 minutes'} | ${6.5}
+    ${'1 hour and 1 minute'}    | ${61 / 60}
+    ${'2 hours'}                | ${2}
+    ${'30 minutes'}             | ${0.5}
+    ${'0 minutes'}              | ${0}
+    ${'6 hours and 30 seconds'} | ${null}
+    ${'x'}                      | ${null}
   `('parseHours($input) -> $expected', ({ input, expected }) => {
     expect(parseHours(input)).toBe(expected);
   });
@@ -82,19 +89,24 @@ describe('Money', () => {
   });
 
   it.each([
-    [5.5, '5 h 30 min'],
-    [5, '5 h'],
-    [1 / 3, '20 min'],
-    [121 / 60, '2 h 1 min'],
-  ])('formats a shift of %s hours as %s', (hours, expected) => {
-    expect(formatShiftDuration(hours)).toBe(expected);
+    [6.5, '6 hours and 30 minutes'],
+    [5, '5 hours'],
+    [1, '1 hour'],
+    [1 / 3, '20 minutes'],
+    [1 / 60, '1 minute'],
+    [0, '0 minutes'],
+    [61 / 60, '1 hour and 1 minute'],
+    [1.999, '2 hours'],
+    [100.5, '100 hours and 30 minutes'],
+  ])('formats %s hours as %s', (hours, expected) => {
+    expect(formatHours(hours)).toBe(expected);
   });
 
   it.each`
     entry                                                                     | expected
-    ${{ hours: 4 }}                                                           | ${'4 h'}
-    ${{ hours: 4.5, startTime: '09:00', endTime: '13:30' }}                   | ${'09:00–13:30 (4.5 h)'}
-    ${{ hours: 7.5, startTime: '09:00', endTime: '17:00', breakMinutes: 30 }} | ${'09:00–17:00, 30 min break (7.5 h)'}
+    ${{ hours: 4 }}                                                           | ${'4 hours'}
+    ${{ hours: 4.5, startTime: '09:00', endTime: '13:30' }}                   | ${'09:00–13:30 (4 hours and 30 minutes)'}
+    ${{ hours: 7.5, startTime: '09:00', endTime: '17:00', breakMinutes: 30 }} | ${'09:00–17:00, 30-minute break (7 hours and 30 minutes)'}
   `('formatEntryHours($entry) -> $expected', ({ entry, expected }) => {
     expect(formatEntryHours(entry)).toBe(expected);
   });
@@ -267,7 +279,7 @@ describe('Sharing', () => {
   it('buildReportText lists hours, treatments and the total', () => {
     const entries = [
       { date: '2026-12-02', type: 'treatment' as const, description: 'Poodle trim', amountCents: 6000, cutPercent: 50 },
-      { date: '2026-12-01', type: 'hours' as const, hours: 4, hourlyRateCents: 1500 },
+      { date: '2026-12-01', type: 'hours' as const, hours: 2.5, hourlyRateCents: 1500 },
       {
         date: '2026-12-03',
         type: 'hours' as const,
@@ -291,15 +303,15 @@ describe('Sharing', () => {
         'Period: Tue 1 Dec – Mon 7 Dec 2026',
         '',
         '*Hours*',
-        'Tue 1 Dec: 4 h × €15.00 = €60.00',
-        'Thu 3 Dec: 22:00–02:00 (4 h) × €15.00 = €60.00',
-        'Subtotal: 8 h = €120.00',
+        'Tue 1 Dec: 2 hours and 30 minutes × €15.00 = €37.50',
+        'Thu 3 Dec: 22:00–02:00 (4 hours) × €15.00 = €60.00',
+        'Subtotal: 6 hours and 30 minutes = €97.50',
         '',
         '*Treatments*',
         'Wed 2 Dec: Poodle trim – €60.00 × 50% = €30.00',
         'Subtotal: 1 treatment, €60.00 gross = €30.00',
         '',
-        '*Total: €150.00*',
+        '*Total: €127.50*',
       ].join('\n'),
     );
   });

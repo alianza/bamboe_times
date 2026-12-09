@@ -9,7 +9,8 @@ These screenshots use seeded demo data, match the active light or dark theme, an
 Signed-in users opening the home page go straight to their own calendar. Marking a report as paid celebrates with confetti
 in both the sample and the app, unless reduced motion is enabled.
 
-- **Hours**: hours × hourly rate
+- **Hours**: hours × hourly rate. Durations are shown in hours and minutes in the calendar and reports. Enter a
+  duration like `6 hours and 30 minutes` or `6:30`, or log a shift with start and end times.
 - **Treatments**: amount the customer paid × your cut (%)
 - **Draft entries**: future hours and treatments are saved as drafts and excluded from totals and reports. For a shift,
   you can leave the end time blank until you know it. On the scheduled day or later, fill in the actual times or

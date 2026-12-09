@@ -65,7 +65,7 @@ function parseEntryFields(formData: FormData, type: EntryType, isDraft: boolean)
     }
 
     const hours = parseHours(formData.get('hours'));
-    if (hours == null || hours <= 0) throw new Error('Please enter the number of hours, e.g. 4 or 3:30');
+    if (hours == null || hours <= 0) throw new Error('Please enter a duration, e.g. 6 hours and 30 minutes or 6:30');
     return { hours, startTime: null, endTime: null, breakMinutes: null, hourlyRateCents };
   }
 

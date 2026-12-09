@@ -37,7 +37,9 @@ function EntryRow({ entry, onEdit }: { entry: EntryData; onEdit: () => void }) {
     <li className="flex items-center gap-3 rounded-lg border p-3">
       <Icon className="size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{isHours ? hoursLabel : entry.description || 'Treatment'}</p>
+        <p className={isHours ? 'font-medium' : 'truncate font-medium'}>
+          {isHours ? hoursLabel : entry.description || 'Treatment'}
+        </p>
         <p className="truncate text-xs text-muted-foreground">
           {isHours ? 'Hours' : `${formatCents(entry.amountCents ?? 0)} × ${entry.cutPercent}%`}
           {entry.note && ` · ${entry.note}`}

@@ -326,9 +326,11 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         </CardContent>
         {!monthly && (
           <CardFooter className="text-xs text-muted-foreground tabular-nums">
-            {formatDateKey(`${monthKey}-01`, 'MMMM')}: {formatHours(monthTotals.totalHours)} ·{' '}
-            {monthTotals.treatmentCount} treatment{sOrNoS(monthTotals.treatmentCount)} ·&nbsp;
-            <span className="font-medium text-foreground">{formatCents(monthTotals.totalCents)}</span>
+            <p>
+              {formatDateKey(`${monthKey}-01`, 'MMMM')}: {formatHours(monthTotals.totalHours)} ·{' '}
+              {monthTotals.treatmentCount} treatment{sOrNoS(monthTotals.treatmentCount)} ·{' '}
+              <span className="font-medium text-foreground">{formatCents(monthTotals.totalCents)}</span>
+            </p>
           </CardFooter>
         )}
       </Card>

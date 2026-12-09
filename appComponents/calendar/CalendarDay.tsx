@@ -43,9 +43,10 @@ export function CalendarDay({
   onSelect,
 }: CalendarDayProps) {
   const isRow = variant === 'row';
+  const hoursLabel = totals && totals.totalHours > 0 ? formatHours(totals.totalHours) : null;
   const draftLabel = draftCount > 0 ? `${draftCount} draft${sOrNoS(draftCount)}` : null;
   const details = [
-    totals && totals.totalHours > 0 && formatHours(totals.totalHours),
+    hoursLabel,
     totals && totals.treatmentCount > 0 && `${totals.treatmentCount} treatment${sOrNoS(totals.treatmentCount)}`,
     draftLabel,
   ];
@@ -65,7 +66,9 @@ export function CalendarDay({
         selected && 'bg-primary/10 ring-1 ring-primary/50 ring-inset',
         className,
       )}
-      aria-label={`${formatDateKey(date, 'EEEE d MMMM')}${totals ? `, ${formatCents(totals.totalCents)}` : ''}${draftLabel ? `, ${draftLabel}` : ''}`}
+      aria-label={[formatDateKey(date, 'EEEE d MMMM'), ...details, totals && formatCents(totals.totalCents)]
+        .filter(Boolean)
+        .join(', ')}
       aria-pressed={selected}
     >
       {isRow ? (
@@ -79,9 +82,7 @@ export function CalendarDay({
             <span className="text-[0.65rem] uppercase">{formatDateKey(date, 'EEE')}</span>
             <span className={cn('text-base font-semibold', !today && 'text-foreground')}>{Number(date.slice(8))}</span>
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-            {details.filter(Boolean).join(' · ')}
-          </span>
+          <span className="min-w-0 flex-1 text-sm text-muted-foreground">{details.filter(Boolean).join(' · ')}</span>
           {(totals || dayStatus) && (
             <span className="flex items-center gap-2">
               {totals && <span className="font-semibold tabular-nums">{formatCents(totals.totalCents)}</span>}
@@ -107,9 +108,7 @@ export function CalendarDay({
               {formatCents(totals.totalCents)}
             </span>
           )}
-          {totals && totals.totalHours > 0 && (
-            <span className="truncate text-xs text-muted-foreground">{formatHours(totals.totalHours)}</span>
-          )}
+          {hoursLabel && <span className="text-xs text-muted-foreground">{hoursLabel}</span>}
           {totals && totals.treatmentCount > 0 && (
             <span className="truncate text-xs text-muted-foreground">{totals.treatmentCount} ✂</span>
           )}

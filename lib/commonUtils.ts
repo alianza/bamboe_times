@@ -67,26 +67,34 @@ export function parseEuroToCents(input: FormDataEntryValue | string | null | und
 }
 
 /**
- * Parse hours, accepting decimals ("3.5", "3,5") and durations ("3:30")
+ * Parse written durations ("3 hours and 30 minutes"), H:mm, or decimal hours
  */
 export function parseHours(input: FormDataEntryValue | string | null | undefined): number | null {
   if (typeof input !== 'string') return null;
-  const match = input.trim().match(/^(\d{1,2}):([0-5]\d)$/);
+  const duration = input.trim();
+  const match = duration.match(/^(\d{1,2}):([0-5]\d)$/);
   if (match) return Number(match[1]) + Number(match[2]) / 60;
+
+  const written = duration.match(/^(?:(\d+)\s+hours?(?:\s+and\s+(\d+)\s+minutes?)?|(\d+)\s+minutes?)$/i);
+  if (written) {
+    const hours = Number(written[1] ?? 0) + Number(written[2] ?? written[3] ?? 0) / 60;
+    return Number.isFinite(hours) ? hours : null;
+  }
+
   return parseDecimal(input);
 }
 
 /**
- * Format hours, e.g. 3.5 -> "3.5 h", 2.25 -> "2.25 h"
+ * Format a duration to the nearest minute, e.g. 6.5 -> "6 hours and 30 minutes"
  */
-export const formatHours = (hours: number) => `${Math.round(hours * 100) / 100} h`;
-
-export function formatShiftDuration(hours: number): string {
+export function formatHours(hours: number): string {
   const totalMinutes = Math.round(hours * 60);
   const wholeHours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (!wholeHours) return `${minutes} min`;
-  return minutes ? `${wholeHours} h ${minutes} min` : `${wholeHours} h`;
+  const minutesLabel = `${minutes} minute${sOrNoS(minutes)}`;
+  if (!wholeHours) return minutesLabel;
+  const hoursLabel = `${wholeHours} hour${sOrNoS(wholeHours)}`;
+  return minutes ? `${hoursLabel} and ${minutesLabel}` : hoursLabel;
 }
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -110,12 +118,12 @@ export function calcShiftHours(startTime: string, endTime: string, breakMinutes 
 
 /**
  * Format the hours of an entry, with its start & end time when known
- * @example "09:00–13:30 (4.5 h)", "09:00–17:00, 30 min break (7.5 h)", "4 h"
+ * @example "09:00–13:30 (4 hours and 30 minutes)", "09:00–17:00, 30-minute break (7 hours and 30 minutes)", "4 hours"
  */
 export function formatEntryHours(entry: Pick<CalcEntry, 'hours'> & ShiftTimes) {
   const hours = formatHours(entry.hours ?? 0);
   if (!entry.startTime || !entry.endTime) return hours;
-  const pause = entry.breakMinutes ? `, ${entry.breakMinutes} min break` : '';
+  const pause = entry.breakMinutes ? `, ${entry.breakMinutes}-minute break` : '';
   return `${entry.startTime}–${entry.endTime}${pause} (${hours})`;
 }
 

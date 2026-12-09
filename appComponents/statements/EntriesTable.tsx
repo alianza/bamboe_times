@@ -42,7 +42,9 @@ function EntriesTable({ entries, totals }: { entries: EntryData[]; totals: Total
       <TableFooter>
         {totals.totalHours > 0 && (
           <TableRow>
-            <TableCell colSpan={2}>Hours: {formatHours(totals.totalHours)}</TableCell>
+            <TableCell colSpan={2} className="whitespace-normal">
+              Hours: {formatHours(totals.totalHours)}
+            </TableCell>
             <TableCell className="text-right tabular-nums">{formatCents(totals.hoursPayCents)}</TableCell>
           </TableRow>
         )}

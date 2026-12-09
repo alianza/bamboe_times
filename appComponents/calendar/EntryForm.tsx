@@ -15,7 +15,7 @@ import {
   calcShiftHours,
   centsToInput,
   formatCents,
-  formatShiftDuration,
+  formatHours,
   parseDecimal,
   parseEuroToCents,
   parseHours,
@@ -41,7 +41,8 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
 
   const [type, setType] = useState<EntryType>(entry?.type ?? ENTRY_TYPES.hours);
   const [hoursMode, setHoursMode] = useState<HoursMode>(entry?.startTime ? HOURS_MODES.times : HOURS_MODES.duration);
-  const [hours, setHours] = useState(entry?.hours != null ? String(entry.hours) : '');
+  const initialDuration = entry?.hours == null ? '' : formatHours(entry.hours);
+  const [duration, setDuration] = useState(initialDuration);
   const [startTime, setStartTime] = useState(entry?.startTime ?? '');
   const [endTime, setEndTime] = useState(entry?.endTime ?? '');
   const [breakMinutes, setBreakMinutes] = useState(entry?.breakMinutes ? String(entry.breakMinutes) : '');
@@ -63,6 +64,9 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
 
   const shiftHours =
     startTime && endTime ? calcShiftHours(startTime, endTime, breakMinutes ? Number(breakMinutes) : 0) : null;
+  // Keep the exact saved hours when editing a legacy duration with sub-minute precision.
+  const unchangedDuration = entry?.hours != null && duration === initialDuration;
+  const durationHours = unchangedDuration ? entry.hours : parseHours(duration);
 
   const addBreak = () => {
     setShowBreak(true);
@@ -76,7 +80,7 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
 
   const preview = calcEntryEarnings({
     type,
-    hours: hoursMode === HOURS_MODES.times ? shiftHours : parseHours(hours),
+    hours: hoursMode === HOURS_MODES.times ? shiftHours : durationHours,
     hourlyRateCents: parseEuroToCents(hourlyRate),
     amountCents: parseEuroToCents(amount),
     cutPercent: parseDecimal(cutPercent),
@@ -111,13 +115,13 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
           </Tabs>
 
           {hoursMode === HOURS_MODES.duration ? (
-            <FormField id="hours" label="Hours" hint="E.g. 4, 3,5 or 3:30" required>
+            <FormField id="hours" label="Duration" hint="E.g. 6 hours and 30 minutes or 6:30" required>
+              <input type="hidden" name="hours" value={unchangedDuration ? String(entry.hours) : duration} />
               <Input
                 id="hours"
-                name="hours"
                 type="text"
-                value={hours}
-                onChange={(e) => setHours(e.target.value)}
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
                 autoComplete="off"
                 autoFocus
                 required
@@ -147,7 +151,7 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
                 />
               </FormField>
               {showBreak ? (
-                <FormField id="breakMinutes" label="Break (min)" className="col-span-2">
+                <FormField id="breakMinutes" label="Break (minutes)" className="col-span-2">
                   <div className="flex gap-2">
                     <Input
                       id="breakMinutes"
@@ -182,7 +186,7 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
                     ? 'Enter the actual end time to confirm this shift.'
                     : 'Leave the end time blank if it is not known yet.'
                   : shiftHours != null
-                    ? `${formatShiftDuration(shiftHours)}${endTime <= startTime ? ', ends the next day' : ''}`
+                    ? `${formatHours(shiftHours)}${endTime <= startTime ? ', ends the next day' : ''}`
                     : startTime && endTime
                       ? 'The break is longer than the time worked'
                       : 'An end before the start means the next day'}

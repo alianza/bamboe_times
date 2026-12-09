@@ -79,6 +79,20 @@ test.each([
   expect(mockEntry.create).toHaveBeenCalledWith(expect.objectContaining({ date, isDraft, userId: 'owner' }));
 });
 
+test('saves a written duration as numeric hours without changing the hourly rate', async () => {
+  mockEntry.create.mockImplementation(async (fields) => ({
+    toObject: () => ({ ...fields, _id: new Types.ObjectId() }),
+  }));
+  const form = shiftForm(today);
+  form.set('hoursMode', 'duration');
+  form.set('hours', '6 hours and 30 minutes');
+
+  expect(await saveEntry(null, form)).toMatchObject({
+    success: true,
+    data: { status: 'unbilled', hours: 6.5, hourlyRateCents: 1500 },
+  });
+});
+
 test('a future shift can be saved as a draft with no end time or calculated hours', async () => {
   const { default: Entry } = jest.requireActual<typeof import('@/models/Entry')>('@/models/Entry');
   mockEntry.create.mockImplementation(async (fields) => {
