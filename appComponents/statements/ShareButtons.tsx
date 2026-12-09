@@ -13,6 +13,12 @@ type ShareButtonsProps = { statement: StatementData; entries: EntryData[]; setti
 
 const subscribeNoop = () => () => {};
 
+let canShareFilesResult: boolean | undefined;
+/** File sharing is mainly supported on phones, where it can send the PDF straight to WhatsApp */
+const canShareFiles = () =>
+  (canShareFilesResult ??=
+    navigator.canShare?.({ files: [new File([], 'report.pdf', { type: 'application/pdf' })] }) ?? false);
+
 function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const isDraft = statement.status === STATEMENT_STATUSES.draft;
@@ -61,34 +67,20 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
     }
   };
 
-  const sharePdf = async () => {
+  const generatePdf = async () => {
+    const [{ pdf }, { default: StatementPdf }] = await Promise.all([
+      import('@react-pdf/renderer'),
+      import('./StatementPdf'),
+    ]);
+    return pdf(<StatementPdf statement={statement} entries={entries} settings={settings} />).toBlob();
+  };
+
+  const withPdf = async (handle: (blob: Blob) => Promise<void>) => {
     setIsGeneratingPdf(true);
     try {
-      const [{ pdf }, { default: StatementPdf }] = await Promise.all([
-        import('@react-pdf/renderer'),
-        import('./StatementPdf'),
-      ]);
-      const blob = await pdf(<StatementPdf statement={statement} entries={entries} settings={settings} />).toBlob();
-      const file = new File([blob], fileName, { type: 'application/pdf' });
-
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: 'Work report' });
-          offerMarkAsSent();
-        } catch (error) {
-          if ((error as Error).name !== 'AbortError') throw error;
-        }
-        return;
-      }
-
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      offerMarkAsSent();
+      await handle(await generatePdf());
     } catch (error) {
+      if ((error as Error).name === 'AbortError') return;
       console.error(error);
       toast.error('Could not create the PDF');
     } finally {
@@ -96,11 +88,30 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
     }
   };
 
+  const downloadPdf = () =>
+    withPdf(async (blob) => {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      offerMarkAsSent();
+    });
+
+  const sharePdf = () =>
+    withPdf(async (blob) => {
+      const file = new File([blob], fileName, { type: 'application/pdf' });
+      await navigator.share({ files: [file], title: 'Work report' });
+      offerMarkAsSent();
+    });
+
   const canShare = useSyncExternalStore(
     subscribeNoop,
     () => 'share' in navigator,
     () => false,
   );
+  const canSharePdf = useSyncExternalStore(subscribeNoop, canShareFiles, () => false);
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -113,9 +124,14 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
       >
         <MessageCircleIcon /> WhatsApp
       </a>
-      <Button variant="outline" onClick={sharePdf} disabled={isGeneratingPdf}>
+      <Button variant="outline" onClick={downloadPdf} disabled={isGeneratingPdf}>
         {isGeneratingPdf ? <Loader2Icon className="animate-spin" /> : <FileDownIcon />} PDF
       </Button>
+      {canSharePdf && (
+        <Button variant="outline" onClick={sharePdf} disabled={isGeneratingPdf}>
+          <Share2Icon /> Share PDF
+        </Button>
+      )}
       <Button variant="outline" onClick={copyText}>
         <CopyIcon /> Copy text
       </Button>
