@@ -15,6 +15,7 @@ import type { DateKey, EntryData, SettingsData } from '@/lib/types';
 
 type DayEditorProps = {
   date: DateKey | null;
+  today: DateKey | null;
   entries: EntryData[];
   settings: SettingsData;
   onClose: () => void;
@@ -25,29 +26,42 @@ export const isLocked = (entry: EntryData) => (LOCKED_STATUSES as readonly strin
 function EntryRow({ entry, onEdit }: { entry: EntryData; onEdit: () => void }) {
   const locked = isLocked(entry);
   const isHours = entry.type === ENTRY_TYPES.hours;
+  const isDraft = entry.status === 'planned';
+  const endTimeUnknown = isDraft && isHours && !!entry.startTime && !entry.endTime;
+  const hoursLabel = endTimeUnknown
+    ? `Starts at ${entry.startTime}`
+    : `${formatEntryHours(entry)} × ${formatCents(entry.hourlyRateCents ?? 0)}`;
   const Icon = isHours ? ClockIcon : ScissorsIcon;
 
   return (
     <li className="flex items-center gap-3 rounded-lg border p-3">
       <Icon className="size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">
-          {isHours
-            ? `${formatEntryHours(entry)} × ${formatCents(entry.hourlyRateCents ?? 0)}`
-            : `${entry.description || 'Treatment'}`}
-        </p>
+        <p className="truncate font-medium">{isHours ? hoursLabel : entry.description || 'Treatment'}</p>
         <p className="truncate text-xs text-muted-foreground">
           {isHours ? 'Hours' : `${formatCents(entry.amountCents ?? 0)} × ${entry.cutPercent}%`}
           {entry.note && ` · ${entry.note}`}
         </p>
         <StatusBadge status={entry.status} className="mt-1" />
       </div>
-      <span className="font-semibold tabular-nums">{formatCents(calcEntryEarnings(entry))}</span>
+      {endTimeUnknown ? (
+        <span className="text-xs text-muted-foreground">End time TBD</span>
+      ) : (
+        <span className="font-semibold tabular-nums">
+          {isDraft && <span className="text-xs font-normal text-muted-foreground">Est. </span>}
+          {formatCents(calcEntryEarnings(entry))}
+        </span>
+      )}
       {locked ? (
         <LockIcon className="size-4 text-muted-foreground" aria-label="Locked: already sent or paid" />
       ) : (
         <div className="flex">
-          <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label="Edit entry">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onEdit}
+            aria-label={isDraft ? 'Edit draft entry' : 'Edit entry'}
+          >
             <PencilIcon />
           </Button>
           <ConfirmButton
@@ -71,12 +85,19 @@ function EntryRow({ entry, onEdit }: { entry: EntryData; onEdit: () => void }) {
 /**
  * Shows the entries of a day and lets you add, edit & delete them
  */
-function DayEditor({ date, entries, settings, onClose }: DayEditorProps) {
+function DayEditor({ date, today, entries, settings, onClose }: DayEditorProps) {
   // undefined = list view, null = new entry, string = editing that entry
   const [editingId, setEditingId] = useState<string | null | undefined>(entries.length ? undefined : null);
   const editing = editingId ? entries.find(({ id }) => id === editingId) : undefined;
   const showForm = editingId === null || !!editing;
-  const totals = calcTotals(entries);
+  const logged = entries.filter(({ status }) => status !== 'planned');
+  const draftCount = entries.length - logged.length;
+  const description = [
+    logged.length ? `Total ${formatCents(calcTotals(logged).totalCents)}` : 'No logged entries',
+    draftCount ? `${draftCount} draft entr${draftCount === 1 ? 'y' : 'ies'}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   if (!date) return null;
 
@@ -85,12 +106,13 @@ function DayEditor({ date, entries, settings, onClose }: DayEditorProps) {
       open
       onOpenChange={(open) => !open && onClose()}
       title={formatDateKey(date, 'EEEE d MMMM yyyy')}
-      description={entries.length ? `Total ${formatCents(totals.totalCents)}` : 'No entries yet'}
+      description={entries.length ? description : 'No entries yet'}
     >
       {showForm ? (
         <EntryForm
           key={editingId ?? 'new'}
           date={date}
+          today={today}
           settings={settings}
           entry={editing}
           onSaved={() => setEditingId(undefined)}

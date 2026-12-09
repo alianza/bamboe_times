@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChevronLeftIcon, ChevronRightIcon, FilePlus2Icon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { PendingIcon, PendingLabel } from '@/appComponents/common/LinkPending';
 import { StatusDot } from '@/appComponents/common/StatusBadge';
 import { useToday } from '@/hooks/use-today';
@@ -25,13 +26,29 @@ import {
 import { REPORT_INTERVAL_PERIOD_NAMES, REPORT_INTERVALS } from '@/models/constants/reportIntervals';
 import type { DateKey, EntryData, EntryStatus, Period, ReportInterval, SettingsData } from '@/lib/types';
 
-const STATUS_ORDER: EntryStatus[] = ['unbilled', 'draft', 'sent', 'paid'];
+const LOGGED_STATUS_ORDER = ['unbilled', 'draft', 'sent', 'paid'] as const;
 
-const STATUS_LEGEND_LABELS: Record<EntryStatus, string> = {
-  unbilled: 'Not reported',
-  draft: 'In draft report',
-  sent: 'Sent',
-  paid: 'Paid',
+const STATUS_LEGEND: Record<EntryStatus, { label: string; description: string }> = {
+  planned: {
+    label: 'Draft entry',
+    description: 'Planned work. It stays out of totals and reports until you mark it as worked.',
+  },
+  unbilled: {
+    label: 'Not reported',
+    description: 'Logged work that counts toward totals but has not been added to a report yet.',
+  },
+  draft: {
+    label: 'In draft report',
+    description: 'This entry is in a report that has not been marked as sent. You can still edit the entry.',
+  },
+  sent: {
+    label: 'Sent',
+    description: 'The report is marked as sent and is awaiting payment. Its entries are locked.',
+  },
+  paid: {
+    label: 'Paid',
+    description: 'The report is marked as paid. Its entries are locked.',
+  },
 };
 
 const monthLinkClass = buttonVariants({ variant: 'outline', size: 'icon-sm' });
@@ -46,9 +63,16 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-/** The least progressed status of a day, e.g. "unbilled" if any entry hasn't been reported yet */
-const getDayStatus = (entries: EntryData[]) =>
-  STATUS_ORDER[Math.min(...entries.map(({ status }) => STATUS_ORDER.indexOf(status)))];
+const isLogged = (entry: EntryData) => entry.status !== 'planned';
+
+function getDaySummary(entries: EntryData[]) {
+  const logged = entries.filter(isLogged);
+  return {
+    totals: logged.length ? calcTotals(logged) : null,
+    status: LOGGED_STATUS_ORDER.find((status) => logged.some((entry) => entry.status === status)),
+    draftCount: entries.length - logged.length,
+  };
+}
 
 const inPeriod = (date: DateKey | null, { from, to }: Period) => !!date && date >= from && date <= to;
 
@@ -89,10 +113,13 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
   const nextPeriod = periods[periodIndex + 1];
 
   const entriesByDate = useMemo(() => Map.groupBy(entries, ({ date }) => date), [entries]);
-  const monthTotals = calcTotals(entries.filter(({ date }) => date.startsWith(monthKey)));
+  const monthTotals = calcTotals(entries.filter((entry) => isLogged(entry) && entry.date.startsWith(monthKey)));
   const periodEntries = entries.filter(({ date }) => inPeriod(date, period));
-  const periodTotals = calcTotals(periodEntries);
-  const unbilledCount = periodEntries.filter(({ status }) => status === 'unbilled').length;
+  const loggedPeriodEntries = periodEntries.filter(isLogged);
+  const periodTotals = calcTotals(loggedPeriodEntries);
+  const unbilledCount = loggedPeriodEntries.filter(({ status }) => status === 'unbilled').length;
+  const periodDraftCount = periodEntries.length - loggedPeriodEntries.length;
+  const noEntriesLabel = periodDraftCount ? 'No logged entries' : 'No entries';
 
   const selectDate = (date: DateKey) => {
     setSelectedDate(date);
@@ -123,7 +150,12 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
             <ChevronLeftIcon />
           </PendingIcon>
         </Link>
-        <Link prefetch href={`/calendar?month=${shiftMonth(monthKey, 1)}`} className={monthLinkClass} aria-label="Next month">
+        <Link
+          prefetch
+          href={`/calendar?month=${shiftMonth(monthKey, 1)}`}
+          className={monthLinkClass}
+          aria-label="Next month"
+        >
           <PendingIcon>
             <ChevronRightIcon />
           </PendingIcon>
@@ -135,7 +167,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         {weeks.map((week) => {
           const days = week.filter((date) => date.startsWith(monthKey));
           if (!days.length) return null;
-          const weekEntries = week.flatMap((date) => entriesByDate.get(date) ?? []);
+          const weekEntries = week.flatMap((date) => entriesByDate.get(date) ?? []).filter(isLogged);
           const weekNumber = getWeekNumber(week[0], settings.weekStartsOn);
           return (
             <section key={week[0]} aria-label={`Week ${weekNumber}`}>
@@ -147,22 +179,18 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
                 )}
               </h2>
               <ul className="overflow-hidden rounded-xl border">
-                {days.map((date) => {
-                  const dayEntries = entriesByDate.get(date) ?? [];
-                  return (
-                    <li key={date} className="not-last:border-b">
-                      <CalendarDay
-                        date={date}
-                        totals={dayEntries.length ? calcTotals(dayEntries) : null}
-                        status={dayEntries.length ? getDayStatus(dayEntries) : undefined}
-                        variant="row"
-                        today={date === today}
-                        inPeriod={!monthly && inPeriod(date, period)}
-                        onSelect={selectDate}
-                      />
-                    </li>
-                  );
-                })}
+                {days.map((date) => (
+                  <li key={date} className="not-last:border-b">
+                    <CalendarDay
+                      date={date}
+                      {...getDaySummary(entriesByDate.get(date) ?? [])}
+                      variant="row"
+                      today={date === today}
+                      inPeriod={!monthly && inPeriod(date, period)}
+                      onSelect={selectDate}
+                    />
+                  </li>
+                ))}
               </ul>
             </section>
           );
@@ -174,34 +202,43 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         <CalendarWeekdays week={weeks[0]} />
         {weeks.map((week) => (
           <div key={week[0]} className="grid grid-cols-7 not-last:border-b">
-            {week.map((date) => {
-              const dayEntries = entriesByDate.get(date) ?? [];
-              return (
-                <CalendarDay
-                  key={date}
-                  date={date}
-                  totals={dayEntries.length ? calcTotals(dayEntries) : null}
-                  status={dayEntries.length ? getDayStatus(dayEntries) : undefined}
-                  variant="cell"
-                  today={date === today}
-                  inMonth={date.startsWith(monthKey)}
-                  inPeriod={!monthly && inPeriod(date, period)}
-                  className="min-h-24 p-2"
-                  onSelect={selectDate}
-                />
-              );
-            })}
+            {week.map((date) => (
+              <CalendarDay
+                key={date}
+                date={date}
+                {...getDaySummary(entriesByDate.get(date) ?? [])}
+                variant="cell"
+                today={date === today}
+                inMonth={date.startsWith(monthKey)}
+                inPeriod={!monthly && inPeriod(date, period)}
+                className="min-h-24 p-2"
+                onSelect={selectDate}
+              />
+            ))}
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        {STATUS_ORDER.map((status) => (
-          <span key={status} className="flex items-center gap-1.5">
-            <StatusDot status={status} />
-            {STATUS_LEGEND_LABELS[status]}
-          </span>
-        ))}
+      <div role="group" aria-label="Calendar status legend" className="flex flex-wrap gap-x-3 gap-y-1">
+        {(['planned', ...LOGGED_STATUS_ORDER] as const).map((status) => {
+          const { label, description } = STATUS_LEGEND[status];
+          return (
+            <Popover key={status}>
+              <PopoverTrigger
+                openOnHover
+                aria-label={label}
+                className="inline-flex min-h-8 cursor-help items-center gap-1.5 rounded-sm px-1 text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <StatusDot status={status} />
+                {label}
+              </PopoverTrigger>
+              <PopoverContent side="top" initialFocus={false} className="w-56 gap-1 text-xs">
+                <PopoverTitle>{label}</PopoverTitle>
+                <PopoverDescription>{description}</PopoverDescription>
+              </PopoverContent>
+            </Popover>
+          );
+        })}
       </div>
 
       <Card>
@@ -266,12 +303,17 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
           <Stat label="Total" value={formatCents(periodTotals.totalCents)} />
           <div className="flex flex-col justify-center gap-1">
             <p className="text-xs text-muted-foreground">
-              {!periodEntries.length
-                ? 'No entries'
+              {!loggedPeriodEntries.length
+                ? noEntriesLabel
                 : unbilledCount
                   ? `${unbilledCount} not reported`
                   : 'Everything reported'}
             </p>
+            {periodDraftCount > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {periodDraftCount} draft entr{periodDraftCount === 1 ? 'y' : 'ies'}
+              </p>
+            )}
             {unbilledCount > 0 && (
               <Link
                 href={`/reports/new?from=${period.from}&to=${period.to}`}
@@ -295,6 +337,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         <DayEditor
           key={selectedDate}
           date={selectedDate}
+          today={today}
           entries={entriesByDate.get(selectedDate) ?? []}
           settings={settings}
           onClose={() => setSelectedDate(null)}

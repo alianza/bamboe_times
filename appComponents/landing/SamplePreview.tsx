@@ -5,7 +5,7 @@ import { eachDayOfInterval } from 'date-fns';
 import { ArrowRightIcon, CalendarDaysIcon, CheckCheckIcon, FileTextIcon, RotateCcwIcon, SendIcon } from 'lucide-react';
 import { CalendarDay } from '@/appComponents/calendar/CalendarDay';
 import { celebratePaid } from '@/appComponents/common/celebratePaid';
-import StatusBadge, { StatusDot } from '@/appComponents/common/StatusBadge';
+import StatusBadge from '@/appComponents/common/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -32,6 +32,10 @@ const sampleEntries = [
   { date: '2026-11-11', type: ENTRY_TYPES.treatment, amountCents: 8000, cutPercent: treatmentCutPercent },
   { date: '2026-11-13', type: ENTRY_TYPES.hours, hours: 4, hourlyRateCents },
 ];
+const draftShifts = new Map<DateKey, { startTime: string; endTime: string | null }>([
+  ['2026-11-12', { startTime: '09:00', endTime: null }],
+  ['2026-11-14', { startTime: '10:00', endTime: '14:00' }],
+]);
 const sampleWeek = eachDayOfInterval({ start: fromDateKey(period.from), end: fromDateKey(period.to) }).map(toDateKey);
 const samplePeriod = formatPeriod(period.from, period.to);
 const totals = calcTotals(sampleEntries);
@@ -63,6 +67,13 @@ export default function SamplePreview() {
   const [selectedDate, setSelectedDate] = useState<DateKey>(period.from);
   const reportTab = useRef<HTMLButtonElement>(null);
   const dayTotals = totalsByDay.get(selectedDate);
+  const dayDraft = draftShifts.get(selectedDate);
+  const draftDetails = dayDraft
+    ? dayDraft.endTime
+      ? `Planned shift ${dayDraft.startTime}–${dayDraft.endTime}`
+      : `Starts at ${dayDraft.startTime} · End time TBD`
+    : null;
+  const dayStatus = dayDraft ? 'planned' : dayTotals ? status : null;
   const { next, label, Icon } = reportActions[status];
 
   const advanceReport = () => {
@@ -103,6 +114,7 @@ export default function SamplePreview() {
                   date={date}
                   totals={totalsByDay.get(date) ?? null}
                   status={totalsByDay.has(date) ? status : undefined}
+                  draftCount={draftShifts.has(date) ? 1 : 0}
                   variant="row"
                   inPeriod
                   selected={date === selectedDate}
@@ -119,17 +131,14 @@ export default function SamplePreview() {
             <p>
               <span className="font-medium text-foreground">{formatDateKey(selectedDate, 'EEE d MMM')}</span>
               {' · '}
-              {!dayTotals
-                ? 'No entries'
-                : dayTotals.totalHours
-                  ? `${formatHours(dayTotals.totalHours)} at ${formatCents(hourlyRateCents)}/h`
-                  : `Grooming treatment · ${treatmentCutPercent}% of ${formatCents(dayTotals.treatmentGrossCents)}`}
+              {draftDetails ??
+                (!dayTotals
+                  ? 'No entries'
+                  : dayTotals.totalHours
+                    ? `${formatHours(dayTotals.totalHours)} at ${formatCents(hourlyRateCents)}/h`
+                    : `Grooming treatment · ${treatmentCutPercent}% of ${formatCents(dayTotals.treatmentGrossCents)}`)}
             </p>
-            {dayTotals && (
-              <p className="flex items-center gap-1.5">
-                <StatusDot status={status} /> {STATEMENT_STATUS_LABELS[status]}
-              </p>
-            )}
+            {dayStatus && <StatusBadge status={dayStatus} />}
           </div>
           <div className="mt-3 rounded-xl border px-3 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -162,6 +171,9 @@ export default function SamplePreview() {
                 <dd className="font-semibold">{formatCents(totals.totalCents)}</dd>
               </div>
             </dl>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {draftShifts.size} draft entries are not included in totals or the report.
+            </p>
           </div>
         </TabsContent>
 

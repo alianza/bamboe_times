@@ -16,6 +16,7 @@ export interface IEntry {
   amountCents?: number | null;
   cutPercent?: number | null;
   note?: string | null;
+  isDraft?: boolean;
   statementId: Types.ObjectId | null;
 }
 
@@ -51,6 +52,7 @@ const EntrySchema = new Schema<IEntry>(
     amountCents: { type: Number, min: [0, 'Amount cannot be negative'], validate: integerValidator },
     cutPercent: { type: Number, min: [0, 'Cut must be at least 0%'], max: [100, 'Cut cannot be more than 100%'] },
     note: { type: String, trim: true, maxlength: [500, 'Note is too long'] },
+    isDraft: { type: Boolean, default: false },
     statementId: { type: Schema.Types.ObjectId, ref: 'Statement', default: null },
     userId: { type: String, required: [true, AUTH_ERROR_MESSAGE] },
   },
@@ -62,10 +64,17 @@ EntrySchema.index({ userId: 1, statementId: 1 });
 
 // Each entry type requires its own fields; fields of the other type are cleared
 EntrySchema.pre('validate', function () {
+  if (this.isDraft && this.statementId) throw new Error('An entry in a report cannot be saved as a draft');
+
   if (this.type === ENTRY_TYPES.hours) {
-    if (this.hours == null) throw new Error('Hours are required');
     if (this.hourlyRateCents == null) throw new Error('Hourly rate is required');
-    if (!this.startTime !== !this.endTime) throw new Error('Both a start and an end time are required');
+    if (this.endTime && !this.startTime) throw new Error('A start time is required with an end time');
+    if (this.startTime && !this.endTime) {
+      if (!this.isDraft) throw new Error('An end time is required');
+      this.hours = undefined;
+    } else if (this.hours == null) {
+      throw new Error('Hours are required');
+    }
     if (!this.startTime) this.startTime = this.endTime = this.breakMinutes = undefined;
     this.amountCents = this.cutPercent = this.description = undefined;
   }
@@ -77,4 +86,7 @@ EntrySchema.pre('validate', function () {
   }
 });
 
-export default (models?.Entry as Model<IEntry>) || model<IEntry>('Entry', EntrySchema);
+// Next.js can reload this module while Mongoose still holds the previous validation hooks.
+export default process.env.NODE_ENV === 'development'
+  ? model<IEntry>('Entry', EntrySchema, undefined, { overwriteModels: true })
+  : ((models.Entry as Model<IEntry> | undefined) ?? model<IEntry>('Entry', EntrySchema));

@@ -3,15 +3,19 @@
 Time & earnings registration for (dog grooming) salon work. Register your worked hours and treatments on a calendar,
 bundle a period into a report, send it to your employer via WhatsApp or PDF, and keep track of what's been sent and paid.
 
-Visitors can explore a sample week and move its report from draft to sent to paid without creating an account. The home
-page also shows clickable desktop thumbnails of the calendar, draft report, and report overview. These screenshots use
-seeded demo data, match the active light or dark theme, and enlarge in a dialog without leaving the page.
+Visitors can explore a sample week with planned shifts and move its report from draft to sent to paid without creating
+an account. The home page also shows clickable desktop thumbnails of the calendar, draft report, and report overview.
+These screenshots use seeded demo data, match the active light or dark theme, and enlarge in a dialog without leaving the page.
 Signed-in users opening the home page go straight to their own calendar. Marking a report as paid celebrates with confetti
 in both the sample and the app, unless reduced motion is enabled.
 
 - **Hours**: hours × hourly rate
 - **Treatments**: amount the customer paid × your cut (%)
+- **Draft entries**: future hours and treatments are saved as drafts and excluded from totals and reports. For a shift,
+  you can leave the end time blank until you know it. On the scheduled day or later, fill in the actual times or
+  duration and select **Mark as worked** to log it.
 - **Reports**: `Draft` → `Sent` → `Paid` (and back). Entries in a sent or paid report are locked.
+- **Calendar legend**: hover over a status or select it to see what it means.
 - **Report period**: weekly, every 2 weeks or monthly (settings). Used for the calendar summary and the suggested
   period of a new report: the oldest finished period with unreported entries. Two-week periods follow a fixed
   calendar schedule rather than shifting as reports are created.

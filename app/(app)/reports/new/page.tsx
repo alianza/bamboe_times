@@ -32,7 +32,7 @@ async function NewReportSection({ searchParams }: { searchParams: NewReportSearc
         <CardHeader>
           <CardTitle>New report</CardTitle>
           <CardDescription>
-            Choose a period. All entries in it that haven&apos;t been reported yet are added to the report.
+            Choose a period. Only logged entries that haven&apos;t been reported yet are added to the report.
           </CardDescription>
         </CardHeader>
         <CardContent>

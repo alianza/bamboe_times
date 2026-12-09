@@ -27,6 +27,7 @@ type HoursMode = (typeof HOURS_MODES)[keyof typeof HOURS_MODES];
 
 type EntryFormProps = {
   date: DateKey;
+  today: DateKey | null;
   settings: SettingsData;
   /** The entry to edit, or undefined to add a new one */
   entry?: EntryData;
@@ -34,7 +35,7 @@ type EntryFormProps = {
   onCancel: () => void;
 };
 
-function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps) {
+function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFormProps) {
   const [state, formAction, isPending] = useActionState(saveEntry, null);
   useActionToast(state, onSaved);
 
@@ -50,6 +51,15 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
   const [hourlyRate, setHourlyRate] = useState(centsToInput(entry?.hourlyRateCents ?? settings.hourlyRateCents));
   const [amount, setAmount] = useState(centsToInput(entry?.amountCents));
   const [cutPercent, setCutPercent] = useState(String(entry?.cutPercent ?? settings.defaultCutPercent));
+  const [confirmDraft, setConfirmDraft] = useState(false);
+
+  const isDraft = entry ? entry.status === 'planned' : today !== null && date > today;
+  const canConfirm = entry?.status === 'planned' && today !== null && date <= today;
+  const willConfirm = canConfirm && confirmDraft;
+  const endRequired = !isDraft || willConfirm;
+  const endTimeUnknown = type === ENTRY_TYPES.hours && hoursMode === HOURS_MODES.times && !endTime;
+  const saveLabel = entry ? 'Save' : 'Add';
+  const submitLabel = willConfirm ? 'Confirm entry' : isDraft ? `${saveLabel} draft` : saveLabel;
 
   const shiftHours =
     startTime && endTime ? calcShiftHours(startTime, endTime, breakMinutes ? Number(breakMinutes) : 0) : null;
@@ -76,6 +86,7 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
     <form action={formAction} className="flex flex-col gap-4">
       {entry && <input type="hidden" name="id" value={entry.id} />}
       <input type="hidden" name="date" value={date} />
+      <input type="hidden" name="timeZone" value={Intl.DateTimeFormat().resolvedOptions().timeZone} />
       <input type="hidden" name="type" value={type} />
 
       <Tabs value={type} onValueChange={(value) => setType(value as EntryType)}>
@@ -125,14 +136,14 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
                   required
                 />
               </FormField>
-              <FormField id="endTime" label="End" required>
+              <FormField id="endTime" label={endRequired ? 'End' : 'End (optional)'} required={endRequired}>
                 <Input
                   id="endTime"
                   name="endTime"
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  required
+                  required={endRequired}
                 />
               </FormField>
               {showBreak ? (
@@ -166,11 +177,15 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
                 </Button>
               )}
               <p className="col-span-2 -mt-1 text-xs text-muted-foreground">
-                {shiftHours != null
-                  ? `${formatShiftDuration(shiftHours)}${startTime && endTime && endTime <= startTime ? ', ends the next day' : ''}`
-                  : startTime && endTime
-                    ? 'The break is longer than the time worked'
-                    : 'An end before the start means the next day'}
+                {isDraft && !endTime
+                  ? willConfirm
+                    ? 'Enter the actual end time to confirm this shift.'
+                    : 'Leave the end time blank if it is not known yet.'
+                  : shiftHours != null
+                    ? `${formatShiftDuration(shiftHours)}${endTime <= startTime ? ', ends the next day' : ''}`
+                    : startTime && endTime
+                      ? 'The break is longer than the time worked'
+                      : 'An end before the start means the next day'}
               </p>
             </div>
           )}
@@ -232,15 +247,44 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
         <Textarea id="note" name="note" rows={2} defaultValue={entry?.note ?? ''} />
       </FormField>
 
+      {isDraft && (
+        <div className="space-y-1 rounded-lg border p-3 text-sm">
+          {canConfirm && (
+            <label className="flex items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                name="confirmDraft"
+                checked={confirmDraft}
+                onChange={(event) => setConfirmDraft(event.target.checked)}
+                className="size-4 accent-primary"
+              />
+              Mark as worked
+            </label>
+          )}
+          <p className="text-muted-foreground">
+            {canConfirm
+              ? 'Adjust the details if needed, then confirm to include this entry in totals and reports.'
+              : 'Draft entries stay out of totals and reports. You can confirm this entry on its scheduled day or later.'}
+          </p>
+        </div>
+      )}
+
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          Earns <span className="font-semibold text-foreground">{formatCents(preview)}</span>
+          {isDraft && endTimeUnknown ? (
+            'Earnings TBD'
+          ) : (
+            <>
+              {isDraft && !willConfirm ? 'Est.' : 'Earns'}{' '}
+              <span className="font-semibold text-foreground">{formatCents(preview)}</span>
+            </>
+          )}
         </p>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" onClick={onCancel} disabled={isPending}>
             Cancel
           </Button>
-          <SubmitButton pending={isPending}>{entry ? 'Save' : 'Add'}</SubmitButton>
+          <SubmitButton pending={isPending}>{submitLabel}</SubmitButton>
         </div>
       </div>
     </form>

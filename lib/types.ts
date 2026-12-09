@@ -5,7 +5,7 @@ import type { ThemeColor } from '@/models/constants/themeColors';
 
 export type EntryType = (typeof ENTRY_TYPES)[keyof typeof ENTRY_TYPES];
 export type StatementStatus = (typeof STATEMENT_STATUSES)[keyof typeof STATEMENT_STATUSES];
-export type EntryStatus = 'unbilled' | StatementStatus;
+export type EntryStatus = 'planned' | 'unbilled' | StatementStatus;
 export type ReportInterval = (typeof REPORT_INTERVALS)[keyof typeof REPORT_INTERVALS];
 
 /** Date in YYYY-MM-DD format */

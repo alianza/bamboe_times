@@ -162,6 +162,17 @@ const BIWEEKLY_ANCHOR: DateKey = '2026-12-07';
 /** Convert a Date to a "YYYY-MM-DD" key (local time) */
 export const toDateKey = (date: Date): DateKey => format(date, DATE_KEY_FORMAT);
 
+/** Convert an instant to a date key in the given timezone rather than the runtime's local timezone. */
+export function toDateKeyInTimeZone(date: Date, timeZone: string): DateKey {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type)?.value).join('-');
+}
+
 /** Convert a "YYYY-MM-DD" key to a local Date */
 export const fromDateKey = (key: DateKey) => parse(key, DATE_KEY_FORMAT, PARSE_REFERENCE_DATE);
 

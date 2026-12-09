@@ -3,7 +3,15 @@
 import { isValidObjectId, type ClientSession, type Types } from 'mongoose';
 import dbConnect from '../dbConnect';
 import { getErrorMessage, requireAuth, updateUserData, type AuthQuery } from '../serverUtils';
-import { calcShiftHours, isDateKey, parseDecimal, parseEuroToCents, parseHours } from '../commonUtils';
+import {
+  calcShiftHours,
+  isDateKey,
+  parseDecimal,
+  parseEuroToCents,
+  parseHours,
+  toDateKey,
+  toDateKeyInTimeZone,
+} from '../commonUtils';
 import { recalcStatement } from '../statementUtils';
 import { toEntryData } from '../data/entries';
 import Entry from '@/models/Entry';
@@ -31,20 +39,42 @@ async function getEditableStatement(statementId: Types.ObjectId | null, authQuer
 /**
  * Parse the start time, end time & break of an hours entry and calculate the hours from them
  */
-function parseShift(formData: FormData) {
+function parseShift(formData: FormData, isDraft: boolean) {
   const startTime = formData.get('startTime')?.toString() ?? '';
-  const endTime = formData.get('endTime')?.toString() ?? '';
-  if (!TIME_REGEX.test(startTime) || !TIME_REGEX.test(endTime)) {
-    throw new Error('Please enter a start and end time, e.g. 09:00 and 13:30');
+  const endTime = formData.get('endTime')?.toString() || null;
+  if (!TIME_REGEX.test(startTime)) throw new Error('Please enter a valid start time, e.g. 09:00');
+  if (endTime === null ? !isDraft : !TIME_REGEX.test(endTime)) {
+    throw new Error('Please enter a valid end time, e.g. 13:30');
   }
 
   const breakInput = formData.get('breakMinutes')?.toString().trim();
   const breakMinutes = breakInput ? Number(breakInput) : 0;
   if (!Number.isInteger(breakMinutes) || breakMinutes < 0) throw new Error('Please enter the break in whole minutes');
 
-  const hours = calcShiftHours(startTime, endTime, breakMinutes);
-  if (hours == null) throw new Error('The break is longer than the time worked');
+  const hours = endTime === null ? null : calcShiftHours(startTime, endTime, breakMinutes);
+  if (endTime !== null && hours == null) throw new Error('The break is longer than the time worked');
   return { hours, startTime, endTime, breakMinutes: breakMinutes || null };
+}
+
+function parseEntryFields(formData: FormData, type: EntryType, isDraft: boolean) {
+  if (type === ENTRY_TYPES.hours) {
+    const hourlyRateCents = parseEuroToCents(formData.get('hourlyRate'));
+    if (hourlyRateCents == null) throw new Error('Please enter a valid hourly rate, e.g. 15,50');
+    if (formData.get('hoursMode') === HOURS_MODES.times) {
+      return { ...parseShift(formData, isDraft), hourlyRateCents };
+    }
+
+    const hours = parseHours(formData.get('hours'));
+    if (hours == null || hours <= 0) throw new Error('Please enter the number of hours, e.g. 4 or 3:30');
+    return { hours, startTime: null, endTime: null, breakMinutes: null, hourlyRateCents };
+  }
+
+  const amountCents = parseEuroToCents(formData.get('amount'));
+  if (amountCents == null) throw new Error('Please enter a valid amount, e.g. 45 or 45,50');
+  const cutPercent = parseDecimal(formData.get('cutPercent'));
+  if (cutPercent == null) throw new Error('Please enter a valid cut percentage, e.g. 50');
+  const description = formData.get('description')?.toString().trim() || null;
+  return { amountCents, cutPercent, description };
 }
 
 /**
@@ -65,50 +95,50 @@ export async function saveEntry(
     if (!ENTRY_TYPES_ENUM.includes(type)) throw new Error('Invalid entry type');
     if (!isDateKey(date)) throw new Error('Invalid date');
 
-    const fields: Record<string, unknown> = { type, date, note };
+    const timeZone = formData.get('timeZone');
+    if (timeZone !== null && (typeof timeZone !== 'string' || !timeZone)) throw new Error('Invalid time zone');
+    const now = new Date();
+    const today = timeZone === null ? toDateKey(now) : toDateKeyInTimeZone(now, timeZone);
+    const isFuture = date > today;
+    const confirmDraft = id !== null && formData.get('confirmDraft') === 'on';
+    if (confirmDraft && isFuture) throw new Error('You can confirm a draft on its scheduled day or later');
 
-    if (type === ENTRY_TYPES.hours) {
-      const shift =
-        formData.get('hoursMode') === HOURS_MODES.times
-          ? parseShift(formData)
-          : { hours: parseHours(formData.get('hours')), startTime: null, endTime: null, breakMinutes: null };
-      if (shift.hours == null || shift.hours <= 0) throw new Error('Please enter the number of hours, e.g. 4 or 3:30');
-      const rate = parseEuroToCents(formData.get('hourlyRate'));
-      if (rate == null) throw new Error('Please enter a valid hourly rate, e.g. 15,50');
-      Object.assign(fields, { ...shift, hourlyRateCents: rate });
-    } else {
-      const amountCents = parseEuroToCents(formData.get('amount'));
-      if (amountCents == null) throw new Error('Please enter a valid amount, e.g. 45 or 45,50');
-      const cut = parseDecimal(formData.get('cutPercent'));
-      if (cut == null) throw new Error('Please enter a valid cut percentage, e.g. 50');
-      const description = formData.get('description')?.toString().trim() || null;
-      Object.assign(fields, { amountCents, cutPercent: cut, description });
-    }
-
-    const { connection } = await dbConnect();
+    const getFields = (isDraft: boolean) => ({
+      type,
+      date,
+      note,
+      isDraft,
+      ...parseEntryFields(formData, type, isDraft),
+    });
     let data: EntryData;
 
     if (id) {
       if (!isValidObjectId(id)) throw new Error('Entry not found');
+      const { connection } = await dbConnect();
       data = await connection.transaction(async (session) => {
         const entry = await Entry.findOne({ _id: id, ...authQuery }).session(session);
         if (!entry) throw new Error('Entry not found');
         const statement = await getEditableStatement(entry.statementId, authQuery, session);
-        entry.set(fields);
+        // Existing logged entries stay logged when their date is unchanged.
+        const isDraft = entry.isDraft ? !confirmDraft : date !== entry.date && isFuture;
+        entry.set(getFields(isDraft));
         await entry.save({ session });
         if (statement) await recalcStatement(statement, session);
         return toEntryData(entry.toObject(), statement?.status ?? 'unbilled');
       });
     } else {
+      const fields = getFields(isFuture);
+      await dbConnect();
       const entry = await Entry.create({ ...fields, ...authQuery });
       data = toEntryData(entry.toObject(), 'unbilled');
     }
 
     updateUserData(authQuery.userId, 'entries', 'statements');
+    const savedMessage = id ? 'Entry updated' : 'Entry added';
     return {
       success: true,
       data,
-      message: id ? 'Entry updated' : 'Entry added',
+      message: data.status === 'planned' ? 'Draft saved' : confirmDraft ? 'Entry confirmed' : savedMessage,
     };
   } catch (error) {
     console.error(error);
