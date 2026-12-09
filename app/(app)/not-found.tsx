@@ -13,7 +13,7 @@ export default function NotFound() {
       <Link href="/statements" className={buttonVariants({ variant: 'outline' })}>
         All reports
       </Link>
-      <Link href="/" className={buttonVariants()}>
+      <Link href="/calendar" className={buttonVariants()}>
         Go to calendar
       </Link>
     </StatusMessage>

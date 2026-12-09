@@ -3,6 +3,9 @@
 Time & earnings registration for (dog grooming) salon work. Register your worked hours and treatments on a calendar,
 bundle a period into a report, send it to your employer via WhatsApp or PDF, and keep track of what's been sent and paid.
 
+Visitors can switch between a sample calendar and draft report on the home page without creating an account. Signed-in
+users opening the home page go straight to their own calendar.
+
 - **Hours**: hours × hourly rate
 - **Treatments**: amount the customer paid × your cut (%)
 - **Reports**: `Draft` → `Sent` → `Paid` (and back). Entries in a sent or paid report are locked.
@@ -79,20 +82,22 @@ Deploy to [Vercel](https://vercel.com) and add the environment variables above. 
 (`0.0.0.0/0`) since Vercel has no fixed IPs.
 
 To install it on a phone, open the site and choose **Add to Home Screen** (iOS Safari) or **Install app** (Android Chrome).
-On mobile, the saved **Main theme color** also updates the browser or installed app chrome where supported.
+On mobile, the saved **Main theme color** also updates the browser or installed app chrome where supported, including the
+area behind Android's gesture handle on browsers that support edge-to-edge rendering. Otherwise the system sets the
+gesture bar color.
 Toast notifications appear at the top on narrow screens to keep the bottom navigation clear.
 
 ## Project structure
 
 ```
-app/                 Routes. (app)/ contains the signed in pages, login/ the sign in page
+app/                 Routes. / is the public home page; (app)/ contains signed-in pages, including /calendar
 appComponents/       App specific components (calendar, statements, forms, layout, common)
 components/ui/       shadcn/ui components
 lib/actions/         Server Actions (all mutations)
 lib/data/            Server-only data access for Server Components
 lib/commonUtils.ts   Pure helpers shared by client & server (money, dates, totals, WhatsApp text)
 models/              Mongoose models & constants
-auth.ts, proxy.ts    Auth.js setup; proxy.ts redirects signed out users to /login
+auth.ts, proxy.ts    Auth.js setup; proxy.ts redirects signed-out users to /login from private routes
 ```
 
 All amounts are stored as integer cents. Each user only ever sees their own data: every query is filtered on the

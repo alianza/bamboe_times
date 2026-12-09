@@ -14,5 +14,11 @@ export default function PwaThemeColor({ color }: { color: string }) {
     return () => meta.remove();
   }, [color]);
 
-  return null;
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 h-[env(safe-area-inset-bottom)]"
+      style={{ backgroundColor: color }}
+    />
+  );
 }

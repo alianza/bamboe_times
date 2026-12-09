@@ -17,11 +17,11 @@ const RESET_LINK_VALID_MS = 60 * 60 * 1000;
 const RESET_THROTTLE_MS = 60 * 1000;
 
 export async function signInWithGoogle() {
-  await signIn('google', { redirectTo: '/' });
+  await signIn('google', { redirectTo: '/calendar' });
 }
 
 export async function signInWithDevLogin(formData: FormData) {
-  await signIn('dev', { email: formData.get('email'), redirectTo: '/' });
+  await signIn('dev', { email: formData.get('email'), redirectTo: '/calendar' });
 }
 
 export async function signOutAction() {
@@ -30,7 +30,7 @@ export async function signOutAction() {
 
 async function signInWithCredentials(email: string, password: string): Promise<ActionResult> {
   try {
-    await signIn('password', { email, password, redirectTo: '/' });
+    await signIn('password', { email, password, redirectTo: '/calendar' });
     return { success: true };
   } catch (error) {
     // A successful sign in redirects by throwing, which must be re-thrown

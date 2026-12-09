@@ -3,7 +3,7 @@ import authConfig from './auth.config';
 
 const { auth } = NextAuth(authConfig);
 
-// Optimistic check only: redirects signed-out users to /login. Every data read & action checks the session again.
+// Optimistic routing only. Every private data read & action checks the session again.
 export default auth;
 
 export const config = {

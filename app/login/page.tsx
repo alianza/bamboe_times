@@ -53,12 +53,17 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
     <AuthCard
       description="Register your hours & treatments and report your earnings."
       footer={
-        <>
-          No account yet?&nbsp;
-          <Link href="/signup" className={authLinkClassName}>
-            Sign up
+        <div className="space-y-2 text-center">
+          <p>
+            No account yet?{' '}
+            <Link href="/signup" className={authLinkClassName}>
+              Sign up
+            </Link>
+          </p>
+          <Link href="/#sample" className={authLinkClassName}>
+            Try the sample without signing in
           </Link>
-        </>
+        </div>
       }
     >
       <CardContent className="flex flex-col gap-4">

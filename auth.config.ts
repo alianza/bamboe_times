@@ -1,5 +1,6 @@
 import type { NextAuthConfig } from 'next-auth';
 import Google from 'next-auth/providers/google';
+import { NextResponse } from 'next/server';
 
 /**
  * Lightweight auth config without database access, safe to use in proxy.ts.
@@ -10,7 +11,12 @@ export default {
   pages: { signIn: '/login', error: '/login' },
   session: { strategy: 'jwt' },
   callbacks: {
-    authorized: ({ auth }) => !!auth?.user,
+    authorized({ auth, request }) {
+      if (request.nextUrl.pathname !== '/') return !!auth?.user;
+      if (!auth?.user) return true;
+
+      return NextResponse.redirect(new URL('/calendar', request.nextUrl));
+    },
     jwt({ token, user }) {
       if (user?.id) token.id = user.id;
       return token;

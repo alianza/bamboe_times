@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { PendingIcon } from '@/appComponents/common/LinkPending';
 
 export const NAV_ITEMS = [
-  { href: '/', label: 'Calendar', Icon: CalendarDaysIcon },
+  { href: '/calendar', label: 'Calendar', Icon: CalendarDaysIcon },
   { href: '/reports/new', label: 'New report', Icon: FilePlus2Icon },
   { href: '/statements', label: 'Reports', Icon: FileTextIcon },
   { href: '/settings', label: 'Settings', Icon: SettingsIcon },
@@ -16,9 +16,7 @@ export const NAV_ITEMS = [
 
 function isActive(pathname: string | null, href: string) {
   if (!pathname) return false;
-  if (href === '/') return pathname === '/';
-  if (href === '/statements') return pathname.startsWith('/statements');
-  return pathname.startsWith(href);
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 type Variant = 'header' | 'bottom';
@@ -51,7 +49,7 @@ function NavLinksView({ variant, pathname }: { variant: Variant; pathname: strin
   }
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <nav className="fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-40 grid grid-cols-4 border-t bg-background/95 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] backdrop-blur md:hidden">
       {NAV_ITEMS.map(({ href, label, Icon }) => (
         <Link
           key={href}

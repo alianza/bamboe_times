@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import type { Viewport } from 'next';
 import Link from 'next/link';
 import { DogIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,6 +9,8 @@ import UserMenu from '@/appComponents/layout/UserMenu';
 import { getSettings } from '@/lib/data/settings';
 import { getCurrentUser } from '@/lib/serverUtils';
 import { THEME_COLOR_PALETTE } from '@/models/constants/themeColors';
+
+export const viewport: Viewport = { viewportFit: 'cover' };
 
 async function CurrentUserMenu() {
   const { name, email, image } = await getCurrentUser();
@@ -30,13 +33,13 @@ async function ThemeColor() {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <div className="flex min-h-full flex-1 flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <Suspense>
         <ThemeColor />
       </Suspense>
-      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4">
-          <Link href="/" className="flex items-center gap-2 font-semibold">
+          <Link href="/calendar" className="flex items-center gap-2 font-semibold">
             <DogIcon className="size-5 text-primary" />
             Bamboe Times
           </Link>
@@ -48,7 +51,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-24 md:pb-8">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-[calc(2rem+env(safe-area-inset-bottom))]">
+        {children}
+      </main>
       <NavLinks variant="bottom" />
     </div>
   );

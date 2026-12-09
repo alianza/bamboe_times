@@ -107,7 +107,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         {today && !today.startsWith(monthKey) && (
           <Link
             prefetch
-            href={`/?month=${today.slice(0, 7)}`}
+            href={`/calendar?month=${today.slice(0, 7)}`}
             className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             <PendingLabel>Today</PendingLabel>
@@ -115,7 +115,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         )}
         <Link
           prefetch
-          href={`/?month=${shiftMonth(monthKey, -1)}`}
+          href={`/calendar?month=${shiftMonth(monthKey, -1)}`}
           className={monthLinkClass}
           aria-label="Previous month"
         >
@@ -123,7 +123,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
             <ChevronLeftIcon />
           </PendingIcon>
         </Link>
-        <Link prefetch href={`/?month=${shiftMonth(monthKey, 1)}`} className={monthLinkClass} aria-label="Next month">
+        <Link prefetch href={`/calendar?month=${shiftMonth(monthKey, 1)}`} className={monthLinkClass} aria-label="Next month">
           <PendingIcon>
             <ChevronRightIcon />
           </PendingIcon>
@@ -280,7 +280,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
             <>
               <Link
                 prefetch
-                href={`/?month=${shiftMonth(monthKey, -1)}`}
+                href={`/calendar?month=${shiftMonth(monthKey, -1)}`}
                 className={monthLinkClass}
                 aria-label="Previous month"
               >
@@ -288,7 +288,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
               </Link>
               <Link
                 prefetch
-                href={`/?month=${shiftMonth(monthKey, 1)}`}
+                href={`/calendar?month=${shiftMonth(monthKey, 1)}`}
                 className={monthLinkClass}
                 aria-label="Next month"
               >
