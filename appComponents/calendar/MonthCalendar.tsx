@@ -78,11 +78,15 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
   const periodName = REPORT_INTERVAL_PERIOD_NAMES[interval];
 
   // The period shown in the summary; defaults to the current period, or the first period of other months
-  const [pickedPeriodIndex, setPickedPeriodIndex] = useState<number | null>(null);
-  const todayPeriodIndex = periods.findIndex((period) => inPeriod(today, period));
-  const firstPeriodIndex = periods.findIndex(({ to }) => to >= `${monthKey}-01`);
-  const periodIndex = pickedPeriodIndex ?? (todayPeriodIndex >= 0 ? todayPeriodIndex : firstPeriodIndex);
-  const period = periods[periodIndex];
+  const [pickedPeriodStart, setPickedPeriodStart] = useState<DateKey | null>(null);
+  const period =
+    periods.find(({ from }) => from === pickedPeriodStart) ??
+    periods.find((period) => inPeriod(today, period)) ??
+    periods.find(({ to }) => to >= `${monthKey}-01`) ??
+    periods[0];
+  const periodIndex = periods.indexOf(period);
+  const previousPeriod = periods[periodIndex - 1];
+  const nextPeriod = periods[periodIndex + 1];
 
   const entriesByDate = useMemo(() => Map.groupBy(entries, ({ date }) => date), [entries]);
   const monthTotals = calcTotals(entries.filter(({ date }) => date.startsWith(monthKey)));
@@ -92,8 +96,8 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
 
   const selectDate = (date: DateKey) => {
     setSelectedDate(date);
-    const index = periods.findIndex((period) => inPeriod(date, period));
-    if (index >= 0) setPickedPeriodIndex(index);
+    const selectedPeriod = periods.find((period) => inPeriod(date, period));
+    if (selectedPeriod) setPickedPeriodStart(selectedPeriod.from);
   };
 
   return (
@@ -297,8 +301,8 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
                 variant="outline"
                 size="icon-sm"
                 aria-label={`Previous ${periodName}`}
-                disabled={periodIndex === 0}
-                onClick={() => setPickedPeriodIndex(periodIndex - 1)}
+                disabled={!previousPeriod}
+                onClick={() => setPickedPeriodStart(previousPeriod?.from ?? null)}
               >
                 <ChevronLeftIcon />
               </Button>
@@ -306,8 +310,8 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
                 variant="outline"
                 size="icon-sm"
                 aria-label={`Next ${periodName}`}
-                disabled={periodIndex === periods.length - 1}
-                onClick={() => setPickedPeriodIndex(periodIndex + 1)}
+                disabled={!nextPeriod}
+                onClick={() => setPickedPeriodStart(nextPeriod?.from ?? null)}
               >
                 <ChevronRightIcon />
               </Button>

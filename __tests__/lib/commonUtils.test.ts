@@ -162,7 +162,7 @@ describe('Dates', () => {
   it.each`
     interval      | first
     ${'weekly'}   | ${'Last week'}
-    ${'biweekly'} | ${'Last 2 weeks'}
+    ${'biweekly'} | ${'Last 2-week period'}
     ${'monthly'}  | ${'Last month'}
   `('getRangePresets puts $first first for $interval reports', ({ interval, first }) => {
     const presets = getRangePresets(new Date(2026, 11, 8), 1, interval);
@@ -179,7 +179,7 @@ describe('Dates', () => {
     ${'biweekly'} | ${null}         | ${{ from: '2026-11-23', to: '2026-12-06' }}
     ${'biweekly'} | ${'2026-12-02'} | ${{ from: '2026-11-23', to: '2026-12-06' }}
     ${'biweekly'} | ${'2026-11-25'} | ${{ from: '2026-11-23', to: '2026-12-06' }}
-    ${'biweekly'} | ${'2026-11-18'} | ${{ from: '2026-11-16', to: '2026-11-29' }}
+    ${'biweekly'} | ${'2026-11-18'} | ${{ from: '2026-11-09', to: '2026-11-22' }}
     ${'monthly'}  | ${null}         | ${{ from: '2026-11-01', to: '2026-11-30' }}
     ${'monthly'}  | ${'2026-12-02'} | ${{ from: '2026-11-01', to: '2026-11-30' }}
     ${'monthly'}  | ${'2026-10-18'} | ${{ from: '2026-10-01', to: '2026-10-31' }}
@@ -190,11 +190,17 @@ describe('Dates', () => {
     },
   );
 
-  it('getPeriod aligns bi-weekly periods to the anchor', () => {
-    const options = { interval: 'biweekly', weekStartsOn: 1, anchor: '2026-11-16' } as const;
-    expect(getPeriod('2026-12-08', options)).toEqual({ from: '2026-11-30', to: '2026-12-13' });
-    expect(getPeriod('2026-11-29', options)).toEqual({ from: '2026-11-16', to: '2026-11-29' });
-    expect(getPeriod('2026-11-10', options)).toEqual({ from: '2026-11-02', to: '2026-11-15' });
+  it.each([
+    [0, { from: '2026-11-22', to: '2026-12-05' }],
+    [1, { from: '2026-11-23', to: '2026-12-06' }],
+  ] as const)('keeps biweekly periods aligned with weekStartsOn=%i', (weekStartsOn, lastPeriod) => {
+    const options = { interval: 'biweekly', weekStartsOn } as const;
+    const today = new Date(2026, 11, 17);
+    expect(getPeriod('2026-11-29', options)).toEqual(lastPeriod);
+    expect(getDefaultReportPeriod(today, options, '2026-11-29')).toEqual(lastPeriod);
+    expect(getDefaultReportPeriod(today, options, '2026-12-08')).toEqual(lastPeriod);
+    expect(getDefaultReportPeriod(today, options, null)).toEqual(lastPeriod);
+    expect(getRangePresets(today, weekStartsOn, 'biweekly')[0]).toMatchObject(lastPeriod);
   });
 
   it('getPeriod & shiftPeriod handle weeks and months', () => {
@@ -212,7 +218,6 @@ describe('Dates', () => {
     const periods = getPeriodsInRange('2026-11-30', '2027-01-03', {
       interval: 'biweekly',
       weekStartsOn: 1,
-      anchor: '2026-11-23',
     });
     expect(periods).toEqual([
       { from: '2026-11-23', to: '2026-12-06' },

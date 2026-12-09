@@ -159,7 +159,6 @@ async function main() {
         userId,
         periodStart,
         periodEnd,
-        entryIds: list.map(({ _id }) => _id),
         totals: calcTotals(list.map((entry) => entry.toObject())),
         status: paidAt ? STATEMENT_STATUSES.paid : STATEMENT_STATUSES.sent,
         sentAt,
@@ -168,8 +167,14 @@ async function main() {
         updatedAt: paidAt ?? sentAt,
       }),
     );
-    await statement.save({ timestamps: false });
-    await Entry.updateMany({ _id: { $in: statement.entryIds } }, { statementId: statement._id });
+    await connection.connection.transaction(async (session) => {
+      await statement.save({ timestamps: false, session });
+      await Entry.updateMany(
+        { userId, _id: { $in: list.map(({ _id }) => _id) } },
+        { statementId: statement._id },
+        { session },
+      );
+    });
 
     const total = (statement.totals.totalCents / 100).toFixed(2);
     console.log(`${statement.status.padEnd(5)} ${periodStart} – ${periodEnd}: ${list.length} entries, €${total}`);

@@ -148,6 +148,8 @@ export const DATE_KEY_FORMAT = 'yyyy-MM-dd';
 export const MONTH_KEY_FORMAT = 'yyyy-MM';
 /** Fixed reference date for parsing complete keys (avoids reading the current time during prerendering) */
 const PARSE_REFERENCE_DATE = new Date(2000, 0, 1);
+// A fixed reference week keeps biweekly periods aligned regardless of today's date or report history.
+const BIWEEKLY_ANCHOR: DateKey = '2026-12-07';
 
 /** Convert a Date to a "YYYY-MM-DD" key (local time) */
 export const toDateKey = (date: Date): DateKey => format(date, DATE_KEY_FORMAT);
@@ -219,6 +221,7 @@ export function getRangePresets(
 ): RangePreset[] {
   const lastWeek = subWeeks(today, 1);
   const lastMonth = subMonths(today, 1);
+  const biweekly = interval === REPORT_INTERVALS.biweekly;
   const presets = {
     lastWeek: {
       label: 'Last week',
@@ -230,16 +233,21 @@ export function getRangePresets(
       from: toDateKey(startOfWeek(today, { weekStartsOn })),
       to: toDateKey(endOfWeek(today, { weekStartsOn })),
     },
-    last2Weeks: {
-      label: 'Last 2 weeks',
-      from: toDateKey(startOfWeek(subWeeks(today, 2), { weekStartsOn })),
-      to: toDateKey(addDays(startOfWeek(today, { weekStartsOn }), -1)),
-    },
+    last2Weeks: biweekly
+      ? {
+          label: 'Last 2-week period',
+          ...shiftPeriod(getPeriod(today, { interval, weekStartsOn }), -1, interval),
+        }
+      : {
+          label: 'Last 2 weeks',
+          from: toDateKey(startOfWeek(subWeeks(today, 2), { weekStartsOn })),
+          to: toDateKey(addDays(startOfWeek(today, { weekStartsOn }), -1)),
+        },
     thisMonth: { label: 'This month', from: toDateKey(startOfMonth(today)), to: toDateKey(endOfMonth(today)) },
     lastMonth: { label: 'Last month', from: toDateKey(startOfMonth(lastMonth)), to: toDateKey(endOfMonth(lastMonth)) },
   };
   const { lastWeek: lw, thisWeek: tw, last2Weeks: l2w, thisMonth: tm, lastMonth: lm } = presets;
-  if (interval === REPORT_INTERVALS.biweekly) return [l2w, lw, tw, tm, lm];
+  if (biweekly) return [l2w, lw, tw, tm, lm];
   if (interval === REPORT_INTERVALS.monthly) return [lm, tm, lw, tw, l2w];
   return [lw, tw, l2w, tm, lm];
 }
@@ -247,8 +255,6 @@ export function getRangePresets(
 export type PeriodOptions = {
   interval: ReportInterval;
   weekStartsOn: 0 | 1;
-  /** Start of any bi-weekly period, to align the bi-weekly periods to */
-  anchor?: DateKey | null;
 };
 
 /** Move a period start by a number of periods */
@@ -264,11 +270,11 @@ const toPeriod = (start: Date, interval: ReportInterval): Period => ({
 });
 
 /** First day of the period containing a date */
-function getPeriodStart(date: Date, { interval, weekStartsOn, anchor }: PeriodOptions) {
+function getPeriodStart(date: Date, { interval, weekStartsOn }: PeriodOptions) {
   if (interval === REPORT_INTERVALS.monthly) return startOfMonth(date);
   const weekStart = startOfWeek(date, { weekStartsOn });
-  if (interval === REPORT_INTERVALS.weekly || !anchor) return weekStart;
-  const weeksFromAnchor = differenceInCalendarWeeks(weekStart, fromDateKey(anchor), { weekStartsOn });
+  if (interval === REPORT_INTERVALS.weekly) return weekStart;
+  const weeksFromAnchor = differenceInCalendarWeeks(weekStart, fromDateKey(BIWEEKLY_ANCHOR), { weekStartsOn });
   return subWeeks(weekStart, ((weeksFromAnchor % 2) + 2) % 2);
 }
 
@@ -294,27 +300,22 @@ export function getPeriodsInRange(from: DateKey, to: DateKey, options: PeriodOpt
 
 /**
  * The period to suggest for a new report: the oldest finished period that still has unreported entries,
- * otherwise the last finished period. Bi-weekly periods continue from the oldest unreported week.
+ * otherwise the last finished period.
  * @param today {Date}
  * @param options {PeriodOptions} - Report interval & start of the week
  * @param oldestUnbilledDate {DateKey | null} - Date of the oldest entry that is not reported yet
  */
 export function getDefaultReportPeriod(
   today: Date,
-  { interval, weekStartsOn }: Omit<PeriodOptions, 'anchor'>,
+  options: PeriodOptions,
   oldestUnbilledDate?: DateKey | null,
 ): Period {
-  const options = { interval, weekStartsOn };
-  const currentStart = fromDateKey(getPeriod(today, options).from);
+  const current = getPeriod(today, options);
   if (oldestUnbilledDate) {
-    const oldestStart =
-      interval === REPORT_INTERVALS.monthly
-        ? startOfMonth(fromDateKey(oldestUnbilledDate))
-        : startOfWeek(fromDateKey(oldestUnbilledDate), { weekStartsOn });
-    const oldestPeriod = toPeriod(oldestStart, interval);
-    if (fromDateKey(oldestPeriod.to) < currentStart) return oldestPeriod;
+    const oldestPeriod = getPeriod(oldestUnbilledDate, options);
+    if (oldestPeriod.to < current.from) return oldestPeriod;
   }
-  return toPeriod(addPeriods(currentStart, -1, interval), interval);
+  return shiftPeriod(current, -1, options.interval);
 }
 /* -------------------------------------------------------------------------- */
 /*                                Calculations                                */

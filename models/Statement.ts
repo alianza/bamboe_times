@@ -1,4 +1,4 @@
-import { model, models, Schema, type Model, type Types } from 'mongoose';
+import { model, models, Schema, type Model } from 'mongoose';
 import { AUTH_ERROR_MESSAGE, DATE_KEY_REGEX } from './constants/common';
 import { STATEMENT_STATUSES, STATEMENT_STATUSES_ENUM } from './constants/statementStatuses';
 import type { StatementStatus, Totals } from '@/lib/types';
@@ -7,7 +7,6 @@ export interface IStatement {
   userId: string;
   periodStart: string;
   periodEnd: string;
-  entryIds: Types.ObjectId[];
   totals: Totals;
   status: StatementStatus;
   sentAt?: Date | null;
@@ -33,7 +32,6 @@ const StatementSchema = new Schema<IStatement>(
   {
     periodStart: { type: String, required: true, match: [DATE_KEY_REGEX, '"{VALUE}" is not a valid date'] },
     periodEnd: { type: String, required: true, match: [DATE_KEY_REGEX, '"{VALUE}" is not a valid date'] },
-    entryIds: [{ type: Schema.Types.ObjectId, ref: 'Entry' }],
     totals: { type: TotalsSchema, required: true },
     status: {
       type: String,
@@ -52,7 +50,6 @@ StatementSchema.index({ userId: 1, status: 1, periodStart: -1 });
 
 StatementSchema.pre('validate', function () {
   if (this.periodStart > this.periodEnd) throw new Error('The start of the period must be before the end');
-  if (!this.entryIds.length) throw new Error('A statement must contain at least one entry');
 });
 
 export default (models?.Statement as Model<IStatement>) || model<IStatement>('Statement', StatementSchema);

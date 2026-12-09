@@ -4,7 +4,7 @@ import { isValidObjectId } from 'mongoose';
 import { redirect } from 'next/navigation';
 import dbConnect from '../dbConnect';
 import { getErrorMessage, requireAuth, updateUserData } from '../serverUtils';
-import { calcTotals, isDateKey } from '../commonUtils';
+import { isDateKey } from '../commonUtils';
 import { recalcStatement } from '../statementUtils';
 import Entry from '@/models/Entry';
 import Statement from '@/models/Statement';
@@ -15,7 +15,6 @@ import type { ActionResult, ActionState, StatementStatus } from '../types';
  * Create a draft statement of all unreported entries in a period
  */
 export async function createStatement(_prevState: ActionState, formData: FormData): Promise<ActionResult> {
-  await dbConnect();
   const { authQuery } = await requireAuth();
 
   let statementId: string;
@@ -26,24 +25,17 @@ export async function createStatement(_prevState: ActionState, formData: FormDat
     if (!isDateKey(from) || !isDateKey(to)) throw new Error('Please select a valid period');
     if (from > to) throw new Error('The start of the period must be before the end');
 
-    const entries = await Entry.find({ ...authQuery, date: { $gte: from, $lte: to }, statementId: null }).lean();
-    if (!entries.length) throw new Error('There are no unreported entries in this period');
-
-    const statement = await Statement.create({
-      ...authQuery,
-      periodStart: from,
-      periodEnd: to,
-      entryIds: entries.map(({ _id }) => _id),
-      totals: calcTotals(entries),
+    const { connection } = await dbConnect();
+    statementId = await connection.transaction(async (session) => {
+      const statement = new Statement({ ...authQuery, periodStart: from, periodEnd: to });
+      await Entry.updateMany(
+        { ...authQuery, date: { $gte: from, $lte: to }, statementId: null },
+        { statementId: statement._id },
+        { session },
+      );
+      await recalcStatement(statement, session);
+      return statement._id.toString();
     });
-    statementId = statement._id.toString();
-
-    // Only claim entries that are still unreported, then recalculate in case another statement claimed some meanwhile
-    await Entry.updateMany(
-      { ...authQuery, _id: { $in: entries.map(({ _id }) => _id) }, statementId: null },
-      { statementId: statement._id },
-    );
-    if (!(await recalcStatement(statementId, authQuery))) throw new Error('These entries were already reported');
   } catch (error) {
     console.error(error);
     return { success: false, error: getErrorMessage(error) };
@@ -57,20 +49,24 @@ export async function createStatement(_prevState: ActionState, formData: FormDat
  * Add the unreported entries in the period of a draft statement to it
  */
 export async function syncStatement(id: string): Promise<ActionResult> {
-  await dbConnect();
   const { authQuery } = await requireAuth();
 
   try {
     if (!isValidObjectId(id)) throw new Error('Statement not found');
-    const statement = await Statement.findOne({ _id: id, ...authQuery });
-    if (!statement) throw new Error('Statement not found');
-    if (statement.status !== STATEMENT_STATUSES.draft) throw new Error('Only draft statements can be changed');
+    const { connection } = await dbConnect();
+    const modifiedCount = await connection.transaction(async (session) => {
+      const statement = await Statement.findOne({ _id: id, ...authQuery }).session(session);
+      if (!statement) throw new Error('Statement not found');
+      if (statement.status !== STATEMENT_STATUSES.draft) throw new Error('Only draft statements can be changed');
 
-    const { modifiedCount } = await Entry.updateMany(
-      { ...authQuery, date: { $gte: statement.periodStart, $lte: statement.periodEnd }, statementId: null },
-      { statementId: statement._id },
-    );
-    await recalcStatement(id, authQuery);
+      const { modifiedCount } = await Entry.updateMany(
+        { ...authQuery, date: { $gte: statement.periodStart, $lte: statement.periodEnd }, statementId: null },
+        { statementId: statement._id },
+        { session },
+      );
+      await recalcStatement(statement, session);
+      return modifiedCount;
+    });
 
     updateUserData(authQuery.userId, 'statements', 'entries');
     return { success: true, message: `Added ${modifiedCount} entr${modifiedCount === 1 ? 'y' : 'ies'}` };
@@ -90,25 +86,27 @@ const STATUS_MESSAGES: Record<StatementStatus, string> = {
  * Move a statement to another status (draft -> sent -> paid, or back)
  */
 export async function setStatementStatus(id: string, status: StatementStatus): Promise<ActionResult> {
-  await dbConnect();
   const { authQuery } = await requireAuth();
 
   try {
     if (!isValidObjectId(id)) throw new Error('Statement not found');
-    const statement = await Statement.findOne({ _id: id, ...authQuery });
-    if (!statement) throw new Error('Statement not found');
+    const { connection } = await dbConnect();
+    await connection.transaction(async (session) => {
+      const statement = await Statement.findOne({ _id: id, ...authQuery }).session(session);
+      if (!statement) throw new Error('Statement not found');
 
-    const allowed: readonly StatementStatus[] = STATEMENT_TRANSITIONS[statement.status];
-    if (!allowed.includes(status)) throw new Error(`A ${statement.status} statement cannot be marked as ${status}`);
+      const allowed: readonly StatementStatus[] = STATEMENT_TRANSITIONS[statement.status];
+      if (!allowed.includes(status)) throw new Error(`A ${statement.status} statement cannot be marked as ${status}`);
 
-    if (status === STATEMENT_STATUSES.draft) statement.sentAt = null;
-    if (status === STATEMENT_STATUSES.sent && statement.status === STATEMENT_STATUSES.draft)
-      statement.sentAt = new Date();
-    if (status === STATEMENT_STATUSES.sent && statement.status === STATEMENT_STATUSES.paid) statement.paidAt = null;
-    if (status === STATEMENT_STATUSES.paid) statement.paidAt = new Date();
+      if (status === STATEMENT_STATUSES.draft) statement.sentAt = null;
+      if (status === STATEMENT_STATUSES.sent && statement.status === STATEMENT_STATUSES.draft)
+        statement.sentAt = new Date();
+      if (status === STATEMENT_STATUSES.sent && statement.status === STATEMENT_STATUSES.paid) statement.paidAt = null;
+      if (status === STATEMENT_STATUSES.paid) statement.paidAt = new Date();
 
-    statement.status = status;
-    await statement.save();
+      statement.status = status;
+      await statement.save({ session });
+    });
 
     updateUserData(authQuery.userId, 'statements');
     return { success: true, message: STATUS_MESSAGES[status] };
@@ -122,20 +120,24 @@ export async function setStatementStatus(id: string, status: StatementStatus): P
  * Delete a draft statement; its entries become unreported again
  */
 export async function deleteStatement(id: string): Promise<ActionResult> {
-  await dbConnect();
   const { authQuery } = await requireAuth();
 
   try {
     if (!isValidObjectId(id)) throw new Error('Statement not found');
-    const statement = await Statement.findOne({ _id: id, ...authQuery });
-    if (!statement) throw new Error('Statement not found');
-    if (statement.status !== STATEMENT_STATUSES.draft) throw new Error('Only draft statements can be deleted');
+    const { connection } = await dbConnect();
+    const modifiedCount = await connection.transaction(async (session) => {
+      const statement = await Statement.findOne({ _id: id, ...authQuery }).session(session);
+      if (!statement) throw new Error('Statement not found');
+      if (statement.status !== STATEMENT_STATUSES.draft) throw new Error('Only draft statements can be deleted');
 
-    const { modifiedCount } = await Entry.updateMany(
-      { ...authQuery, statementId: statement._id },
-      { statementId: null },
-    );
-    await statement.deleteOne();
+      const { modifiedCount } = await Entry.updateMany(
+        { ...authQuery, statementId: statement._id },
+        { statementId: null },
+        { session },
+      );
+      await statement.deleteOne({ session });
+      return modifiedCount;
+    });
     console.info(`Deleted statement ${id}, released ${modifiedCount} entr${modifiedCount === 1 ? 'y' : 'ies'}`);
   } catch (error) {
     console.error(error);

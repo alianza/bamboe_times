@@ -63,7 +63,6 @@ export interface StatementData {
   id: string;
   periodStart: DateKey;
   periodEnd: DateKey;
-  entryIds: string[];
   totals: Totals;
   status: StatementStatus;
   sentAt: string | null;

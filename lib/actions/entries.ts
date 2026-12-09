@@ -1,6 +1,6 @@
 'use server';
 
-import { isValidObjectId } from 'mongoose';
+import { isValidObjectId, type ClientSession, type Types } from 'mongoose';
 import dbConnect from '../dbConnect';
 import { getErrorMessage, requireAuth, updateUserData, type AuthQuery } from '../serverUtils';
 import { calcShiftHours, isDateKey, parseDecimal, parseEuroToCents, parseHours } from '../commonUtils';
@@ -10,23 +10,22 @@ import Entry from '@/models/Entry';
 import Statement from '@/models/Statement';
 import { TIME_REGEX } from '@/models/constants/common';
 import { ENTRY_TYPES, ENTRY_TYPES_ENUM, HOURS_MODES } from '@/models/constants/entryTypes';
-import { LOCKED_STATUSES } from '@/models/constants/statementStatuses';
-import type { ActionResult, ActionState, EntryData, EntryStatus, EntryType } from '../types';
+import { STATEMENT_STATUSES } from '@/models/constants/statementStatuses';
+import type { ActionResult, ActionState, EntryData, EntryType } from '../types';
 
 /**
  * Throws if the entry belongs to a statement that has been sent or paid
- * @returns {Promise<EntryStatus>} - The current status of the entry
  */
-async function assertEntryEditable(statementId: unknown, authQuery: AuthQuery): Promise<EntryStatus> {
-  if (!statementId) return 'unbilled';
-  const statement = await Statement.findOne({ _id: statementId, ...authQuery }, { status: 1 }).lean();
-  if (!statement) return 'unbilled';
-  if ((LOCKED_STATUSES as readonly string[]).includes(statement.status)) {
+async function getEditableStatement(statementId: Types.ObjectId | null, authQuery: AuthQuery, session: ClientSession) {
+  if (!statementId) return null;
+  const statement = await Statement.findOne({ _id: statementId, ...authQuery }).session(session);
+  if (!statement) return null;
+  if (statement.status !== STATEMENT_STATUSES.draft) {
     throw new Error(
       `This entry is part of a statement that is already ${statement.status}. Revert the statement to draft to edit it.`,
     );
   }
-  return statement.status;
+  return statement;
 }
 
 /**
@@ -55,7 +54,6 @@ export async function saveEntry(
   _prevState: ActionState<EntryData>,
   formData: FormData,
 ): Promise<ActionResult<EntryData>> {
-  await dbConnect();
   const { authQuery } = await requireAuth();
 
   try {
@@ -87,25 +85,29 @@ export async function saveEntry(
       Object.assign(fields, { amountCents, cutPercent: cut, description });
     }
 
-    let entry;
-    let status: EntryStatus = 'unbilled';
+    const { connection } = await dbConnect();
+    let data: EntryData;
 
     if (id) {
       if (!isValidObjectId(id)) throw new Error('Entry not found');
-      entry = await Entry.findOne({ _id: id, ...authQuery });
-      if (!entry) throw new Error('Entry not found');
-      status = await assertEntryEditable(entry.statementId, authQuery);
-      entry.set(fields);
-      await entry.save();
-      if (entry.statementId) await recalcStatement(entry.statementId.toString(), authQuery);
+      data = await connection.transaction(async (session) => {
+        const entry = await Entry.findOne({ _id: id, ...authQuery }).session(session);
+        if (!entry) throw new Error('Entry not found');
+        const statement = await getEditableStatement(entry.statementId, authQuery, session);
+        entry.set(fields);
+        await entry.save({ session });
+        if (statement) await recalcStatement(statement, session);
+        return toEntryData(entry.toObject(), statement?.status ?? 'unbilled');
+      });
     } else {
-      entry = await Entry.create({ ...fields, ...authQuery });
+      const entry = await Entry.create({ ...fields, ...authQuery });
+      data = toEntryData(entry.toObject(), 'unbilled');
     }
 
     updateUserData(authQuery.userId, 'entries', 'statements');
     return {
       success: true,
-      data: toEntryData(entry.toObject(), status),
+      data,
       message: id ? 'Entry updated' : 'Entry added',
     };
   } catch (error) {
@@ -118,17 +120,19 @@ export async function saveEntry(
  * Delete an entry, removing it from its draft statement if needed
  */
 export async function deleteEntry(id: string): Promise<ActionResult> {
-  await dbConnect();
   const { authQuery } = await requireAuth();
 
   try {
     if (!isValidObjectId(id)) throw new Error('Entry not found');
-    const entry = await Entry.findOne({ _id: id, ...authQuery });
-    if (!entry) throw new Error('Entry not found');
+    const { connection } = await dbConnect();
+    await connection.transaction(async (session) => {
+      const entry = await Entry.findOne({ _id: id, ...authQuery }).session(session);
+      if (!entry) throw new Error('Entry not found');
 
-    await assertEntryEditable(entry.statementId, authQuery);
-    await entry.deleteOne();
-    if (entry.statementId) await recalcStatement(entry.statementId.toString(), authQuery);
+      const statement = await getEditableStatement(entry.statementId, authQuery, session);
+      await entry.deleteOne({ session });
+      if (statement) await recalcStatement(statement, session);
+    });
 
     updateUserData(authQuery.userId, 'entries', 'statements');
     return { success: true, message: 'Entry deleted' };

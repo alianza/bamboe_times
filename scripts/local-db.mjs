@@ -1,12 +1,16 @@
-// Starts a local MongoDB on port 27017 for development. Data persists in ./.localdb
+// Starts a single-member replica set for transactions. Data persists in ./.localdb
 import { mkdirSync } from 'node:fs';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { fileURLToPath } from 'node:url';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
-const dbPath = new URL('../.localdb', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
+const dbPath = fileURLToPath(new URL('../.localdb', import.meta.url));
 mkdirSync(dbPath, { recursive: true });
 
-const server = await MongoMemoryServer.create({ instance: { port: 27017, dbPath, storageEngine: 'wiredTiger' } });
-console.log(`MongoDB running at ${server.getUri()} (data in .localdb). Press Ctrl+C to stop.`);
+const server = await MongoMemoryReplSet.create({
+  instanceOpts: [{ port: 27017, dbPath }],
+  replSet: { name: 'bamboe-local', count: 1 },
+});
+console.log(`MongoDB running at ${server.getUri('bamboe_times')} (data in .localdb). Press Ctrl+C to stop.`);
 
 const stop = async () => {
   await server.stop({ doCleanup: false });

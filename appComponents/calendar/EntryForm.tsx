@@ -40,7 +40,7 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
 
   const [type, setType] = useState<EntryType>(entry?.type ?? ENTRY_TYPES.hours);
   const [hoursMode, setHoursMode] = useState<HoursMode>(entry?.startTime ? HOURS_MODES.times : HOURS_MODES.duration);
-  const [hours, setHours] = useState(entry?.hours != null ? String(Math.round(entry.hours * 100) / 100) : '');
+  const [hours, setHours] = useState(entry?.hours != null ? String(entry.hours) : '');
   const [startTime, setStartTime] = useState(entry?.startTime ?? '');
   const [endTime, setEndTime] = useState(entry?.endTime ?? '');
   const [breakMinutes, setBreakMinutes] = useState(entry?.breakMinutes ? String(entry.breakMinutes) : '');

@@ -4,10 +4,6 @@ import { redirect } from 'next/navigation';
 import { updateTag } from 'next/cache';
 import { Error as MongooseError } from 'mongoose';
 import { auth } from '@/auth';
-import Settings from '@/models/Settings';
-import { REPORT_INTERVALS } from '@/models/constants/reportIntervals';
-import { isThemeColor, THEME_COLORS } from '@/models/constants/themeColors';
-import type { SettingsData } from './types';
 
 // Server Side Utils
 
@@ -57,30 +53,6 @@ export const USER_DATA_TAGS = {
  */
 export function updateUserData(userId: string, ...kinds: (keyof typeof USER_DATA_TAGS)[]) {
   kinds.forEach((kind) => updateTag(USER_DATA_TAGS[kind](userId)));
-}
-
-/**
- * Gets the settings of a user or creates them if they don't exist yet
- * @param authQuery {AuthQuery}
- * @returns {Promise<SettingsData>}
- */
-export async function ensureSettings(authQuery: AuthQuery): Promise<SettingsData> {
-  const settings = await Settings.findOneAndUpdate(
-    authQuery,
-    { $setOnInsert: authQuery },
-    { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
-  ).lean();
-
-  return {
-    displayName: settings.displayName,
-    hourlyRateCents: settings.hourlyRateCents,
-    defaultCutPercent: settings.defaultCutPercent,
-    employerName: settings.employerName,
-    employerPhone: settings.employerPhone,
-    weekStartsOn: settings.weekStartsOn,
-    reportInterval: settings.reportInterval ?? REPORT_INTERVALS.weekly,
-    themeColor: isThemeColor(settings.themeColor) ? settings.themeColor : THEME_COLORS.teal,
-  };
 }
 
 /**

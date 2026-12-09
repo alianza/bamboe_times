@@ -5,16 +5,9 @@ import { format } from 'date-fns';
 import { InfoIcon } from 'lucide-react';
 import MonthCalendar from '@/appComponents/calendar/MonthCalendar';
 import { getSettings } from '@/lib/data/settings';
-import { getEntriesInRange, getOldestUnbilledDate } from '@/lib/data/entries';
+import { getEntriesInRange } from '@/lib/data/entries';
 import { REPORT_INTERVALS } from '@/models/constants/reportIntervals';
-import {
-  getDefaultReportPeriod,
-  getMonthGrid,
-  getPeriod,
-  getPeriodsInRange,
-  isMonthKey,
-  MONTH_KEY_FORMAT,
-} from '@/lib/commonUtils';
+import { getMonthGrid, getPeriod, getPeriodsInRange, isMonthKey, MONTH_KEY_FORMAT } from '@/lib/commonUtils';
 import { CalendarSkeleton } from '@/appComponents/common/PageSkeletons';
 
 type CalendarSearchParams = Promise<{ month?: string }>;
@@ -27,15 +20,9 @@ async function CalendarSection({ searchParams }: { searchParams: CalendarSearchP
   const { reportInterval: interval, weekStartsOn } = settings;
   const weeks = getMonthGrid(monthKey, weekStartsOn);
 
-  // Report periods to summarize. Bi-weekly periods line up with the next report to send.
-  const monthly = interval === REPORT_INTERVALS.monthly;
-  const anchor =
-    interval === REPORT_INTERVALS.biweekly
-      ? getDefaultReportPeriod(new Date(), { interval, weekStartsOn }, await getOldestUnbilledDate()).from
-      : null;
-  const periods = monthly
+  const periods = interval === REPORT_INTERVALS.monthly
     ? [getPeriod(`${monthKey}-01`, { interval, weekStartsOn })]
-    : getPeriodsInRange(weeks[0][0], weeks.at(-1)!.at(-1)!, { interval, weekStartsOn, anchor });
+    : getPeriodsInRange(weeks[0][0], weeks.at(-1)!.at(-1)!, { interval, weekStartsOn });
 
   const from = [weeks[0][0], periods[0].from].sort()[0];
   const to = [weeks.at(-1)!.at(-1)!, periods.at(-1)!.to].sort()[1];

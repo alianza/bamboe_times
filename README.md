@@ -7,7 +7,8 @@ bundle a period into a report, send it to your employer via WhatsApp or PDF, and
 - **Treatments**: amount the customer paid × your cut (%)
 - **Reports**: `Draft` → `Sent` → `Paid` (and back). Entries in a sent or paid report are locked.
 - **Report period**: weekly, every 2 weeks or monthly (settings). Used for the calendar summary and the suggested
-  period of a new report: the oldest finished period with unreported entries.
+  period of a new report: the oldest finished period with unreported entries. Two-week periods follow a fixed
+  calendar schedule rather than shifting as reports are created.
 
 ## Tech stack
 
@@ -32,7 +33,7 @@ bundle a period into a report, send it to your employer via WhatsApp or PDF, and
 
    | Variable                                | Where to get it                                                                                                                                                                                                               |
    | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `MONGODB_URI`                           | A local MongoDB or a free [MongoDB Atlas](https://cloud.mongodb.com) cluster                                                                                                                                                  |
+   | `MONGODB_URI`                           | A MongoDB replica set or sharded cluster, such as free [MongoDB Atlas](https://cloud.mongodb.com). Report writes use transactions and do not support standalone MongoDB. |
    | `AUTH_SECRET`                           | Run `npx auth secret`                                                                                                                                                                                                         |
    | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → OAuth client ID (web). Redirect URI: `http://localhost:3000/api/auth/callback/google` (+ production)                                              |
    | `RESEND_API_KEY` / `EMAIL_FROM`         | [Resend](https://resend.com/api-keys), for password reset emails. Without a verified domain, Resend only delivers to your own Resend account email. In development, emails (with their links) are also logged to the terminal |
@@ -48,19 +49,21 @@ bundle a period into a report, send it to your employer via WhatsApp or PDF, and
 
 No MongoDB, Google or Resend account is needed to try the app locally:
 
-1. In `.env.local` set `MONGODB_URI=mongodb://127.0.0.1:27017/bamboe_times`, an `AUTH_SECRET` and `AUTH_DEV_LOGIN=true`
-2. Start a local database (keep it running, data is stored in `.localdb/`): `npm run db`
+1. In `.env.local` set `MONGODB_URI=mongodb://127.0.0.1:27017/bamboe_times?replicaSet=bamboe-local`, an `AUTH_SECRET` and `AUTH_DEV_LOGIN=true`
+2. Start the single-member replica set (keep it running, data is stored in `.localdb/`): `npm run db`
 3. Optionally fill it with demo data: `npm run db:seed` (for `demo@bamboe.local`, or `npm run db:seed -- you@example.com`)
 4. In a second terminal: `npm run dev`, then use **Dev login** on the login page
 
 The dev login is only available with `next dev` and `AUTH_DEV_LOGIN=true`, never in production builds.
+If upgrading an existing local setup, stop the old MongoDB process before restarting `npm run db`; the new runner
+uses the same `.localdb/` directory.
 
 ## Scripts
 
 | Script              | Description                                        |
 | ------------------- | -------------------------------------------------- |
 | `npm run dev`       | Start the development server                       |
-| `npm run db`        | Start a local MongoDB on port 27017 (`.localdb/`)  |
+| `npm run db`        | Start a local MongoDB replica set on port 27017 (`.localdb/`) |
 | `npm run db:seed`   | Replace the demo data of the (dev login) demo user |
 | `npm run build`     | Create a production build                          |
 | `npm start`         | Start the production server                        |

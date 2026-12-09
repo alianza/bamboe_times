@@ -20,7 +20,6 @@ export function toStatementData(statement: LeanStatement): StatementData {
     id: statement._id.toString(),
     periodStart: statement.periodStart,
     periodEnd: statement.periodEnd,
-    entryIds: statement.entryIds.map((id) => id.toString()),
     totals: { totalHours, hoursPayCents, treatmentCount, treatmentGrossCents, treatmentEarningsCents, totalCents },
     status: statement.status,
     sentAt: statement.sentAt?.toISOString() ?? null,
