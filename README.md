@@ -95,6 +95,19 @@ area behind Android's gesture handle on browsers that support edge-to-edge rende
 gesture bar color.
 Toast notifications appear at the top on narrow screens to keep the bottom navigation clear.
 
+### Shift reminders
+
+Users can enable Web Push in **Settings → Shift reminders** on each supported device. On iOS/iPadOS 16.4 or newer,
+open the app from the Home Screen before enabling reminders. Only drafts with a known start time qualify; the end
+time can be blank. Confirming or deleting a draft before dispatch cancels the reminder.
+
+Generate a VAPID key pair with `npx web-push generate-vapid-keys`, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+`VAPID_SUBJECT` (a `mailto:` address or HTTPS contact URL) and `CRON_SECRET` in the production Vercel environment.
+Keep the private key and cron secret out of source control and keep the VAPID pair stable across deployments.
+The [Vercel Schedule](https://vercel.com/docs/schedules) in `vercel.json` checks every 15 minutes on Hobby. It targets
+24 hours before the shift, but the scheduler and the device can delay delivery. For local testing, add the same
+variables to `.env.local` and send a `POST` to `/api/reminders/shifts` with `Authorization: Bearer <CRON_SECRET>`.
+
 ## Project structure
 
 ```

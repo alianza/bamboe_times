@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "shift-reminders": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/reminders/shifts",
+      "requestMethod": "POST"
+    }
+  }
+}

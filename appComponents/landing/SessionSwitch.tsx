@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { isSignedIn } from '@/lib/serverUtils';
 
 type SessionSwitchProps = { signedIn: React.ReactNode; signedOut: React.ReactNode };

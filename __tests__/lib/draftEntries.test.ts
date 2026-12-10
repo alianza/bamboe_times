@@ -108,6 +108,12 @@ test('a future shift can be saved as a draft with no end time or calculated hour
     success: true,
     data: { status: 'planned', startTime: '09:00', endTime: null, hours: null, breakMinutes: 30 },
   });
+  expect(mockEntry.create).toHaveBeenCalledWith(
+    expect.objectContaining({
+      shiftStartsAt: new Date('2026-12-10T08:00:00Z'),
+      shiftTimeZone: 'Europe/Amsterdam',
+    }),
+  );
 });
 
 test('clearing the end time on a draft keeps it a draft even on the scheduled day', async () => {
@@ -163,7 +169,7 @@ test.each([today, '2026-12-08'])(
       data: { status: 'unbilled', date, hours: 5, endTime: '14:30', breakMinutes: 30, statementId: null },
     });
     expect(mockEntry.findOne).toHaveBeenCalledWith({ _id: draft._id.toString(), userId: 'owner' });
-    expect(draft.set).toHaveBeenCalledWith(expect.objectContaining({ isDraft: false }));
+    expect(draft.set).toHaveBeenCalledWith(expect.objectContaining({ isDraft: false, shiftStartsAt: null }));
     expect(draft.save).toHaveBeenCalledTimes(1);
   },
 );

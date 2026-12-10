@@ -8,6 +8,6 @@ export default auth;
 
 export const config = {
   matcher: [
-    '/((?!api/auth|login|signup|forgot-password|reset-password|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icon|apple-icon).*)',
+    '/((?!api/auth|api/reminders/shifts|login|signup|forgot-password|reset-password|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icon|apple-icon).*)',
   ],
 };

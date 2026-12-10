@@ -17,6 +17,8 @@ export interface IEntry {
   cutPercent?: number | null;
   note?: string | null;
   isDraft?: boolean;
+  shiftTimeZone?: string | null;
+  shiftStartsAt?: Date | null;
   statementId: Types.ObjectId | null;
 }
 
@@ -53,6 +55,8 @@ const EntrySchema = new Schema<IEntry>(
     cutPercent: { type: Number, min: [0, 'Cut must be at least 0%'], max: [100, 'Cut cannot be more than 100%'] },
     note: { type: String, trim: true, maxlength: [500, 'Note is too long'] },
     isDraft: { type: Boolean, default: false },
+    shiftTimeZone: { type: String },
+    shiftStartsAt: { type: Date },
     statementId: { type: Schema.Types.ObjectId, ref: 'Statement', default: null },
     userId: { type: String, required: [true, AUTH_ERROR_MESSAGE] },
   },
@@ -61,6 +65,7 @@ const EntrySchema = new Schema<IEntry>(
 
 EntrySchema.index({ userId: 1, date: 1 });
 EntrySchema.index({ userId: 1, statementId: 1 });
+EntrySchema.index({ shiftStartsAt: 1 }, { partialFilterExpression: { isDraft: true } });
 
 // Each entry type requires its own fields; fields of the other type are cleared
 EntrySchema.pre('validate', function () {

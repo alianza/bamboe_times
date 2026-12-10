@@ -3,12 +3,13 @@
 import { headers } from 'next/headers';
 import { AuthError } from 'next-auth';
 import { ObjectId } from 'mongodb';
-import { signIn, signOut } from '@/auth';
+import { auth, signIn, signOut } from '@/auth';
 import dbConnect from '../dbConnect';
 import { sendEmail } from '../email';
 import { getUsersCollection, normalizeEmail } from '../users';
 import { createToken, hashPassword, hashToken } from '../passwords';
 import { getPasswordError, isEmail } from '../commonUtils';
+import { getPushDeviceId, removePushDevice } from '../pushSubscriptions';
 import PasswordResetToken from '@/models/PasswordResetToken';
 import type { ActionResult, ActionState } from '../types';
 
@@ -25,6 +26,16 @@ export async function signInWithDevLogin(formData: FormData) {
 }
 
 export async function signOutAction() {
+  if (await getPushDeviceId()) {
+    const userId = (await auth())?.user?.id;
+    if (userId) {
+      try {
+        await removePushDevice(userId);
+      } catch {
+        console.error('Unable to remove the push device during sign-out.');
+      }
+    }
+  }
   await signOut({ redirectTo: '/login' });
 }
 

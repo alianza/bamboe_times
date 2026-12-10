@@ -13,6 +13,7 @@ import {
   toDateKeyInTimeZone,
 } from '../commonUtils';
 import { recalcStatement } from '../statementUtils';
+import { getShiftStart } from '../reminderUtils';
 import { toEntryData } from '../data/entries';
 import Entry from '@/models/Entry';
 import Statement from '@/models/Statement';
@@ -98,18 +99,25 @@ export async function saveEntry(
     const timeZone = formData.get('timeZone');
     if (timeZone !== null && (typeof timeZone !== 'string' || !timeZone)) throw new Error('Invalid time zone');
     const now = new Date();
-    const today = timeZone === null ? toDateKey(now) : toDateKeyInTimeZone(now, timeZone);
+    const formTimeZone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const today = timeZone === null ? toDateKey(now) : toDateKeyInTimeZone(now, formTimeZone);
     const isFuture = date > today;
     const confirmDraft = id !== null && formData.get('confirmDraft') === 'on';
     if (confirmDraft && isFuture) throw new Error('You can confirm a draft on its scheduled day or later');
 
-    const getFields = (isDraft: boolean) => ({
-      type,
-      date,
-      note,
-      isDraft,
-      ...parseEntryFields(formData, type, isDraft),
-    });
+    const getFields = (isDraft: boolean, existingTimeZone?: string | null) => {
+      const fields = parseEntryFields(formData, type, isDraft);
+      const shiftTimeZone = isDraft && fields.startTime ? (existingTimeZone ?? formTimeZone) : null;
+      return {
+        ...fields,
+        type,
+        date,
+        note,
+        isDraft,
+        shiftTimeZone,
+        shiftStartsAt: shiftTimeZone && fields.startTime ? getShiftStart(date, fields.startTime, shiftTimeZone) : null,
+      };
+    };
     let data: EntryData;
 
     if (id) {
@@ -121,7 +129,7 @@ export async function saveEntry(
         const statement = await getEditableStatement(entry.statementId, authQuery, session);
         // Existing logged entries stay logged when their date is unchanged.
         const isDraft = entry.isDraft ? !confirmDraft : date !== entry.date && isFuture;
-        entry.set(getFields(isDraft));
+        entry.set(getFields(isDraft, entry.shiftTimeZone));
         await entry.save({ session });
         if (statement) await recalcStatement(statement, session);
         return toEntryData(entry.toObject(), statement?.status ?? 'unbilled');
