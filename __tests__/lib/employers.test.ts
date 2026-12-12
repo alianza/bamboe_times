@@ -1,4 +1,4 @@
-import { employerEntryFilter, getEmployers, isNanoid } from '@/lib/employers';
+import { employerAssignmentFilter, getEmployers, isNanoid } from '@/lib/employers';
 
 test('validates Nano IDs', () => {
   expect(isNanoid('V1StGXR8_Z5jdHi6B-myT')).toBe(true);
@@ -15,10 +15,10 @@ test('returns no employers for a new account', () => {
   expect(getEmployers(null)).toEqual([]);
 });
 
-test('includes unassigned entries with the first employer', () => {
-  expect(employerEntryFilter('employer-a', 'employer-a')).toEqual({
+test('includes unassigned records with the first employer', () => {
+  expect(employerAssignmentFilter('employer-a', 'employer-a')).toEqual({
     $or: [{ employerId: 'employer-a' }, { employerId: null }, { employerId: { $exists: false } }],
   });
-  expect(employerEntryFilter('salon-a', 'employer-a')).toEqual({ employerId: 'salon-a' });
-  expect(employerEntryFilter(null)).toEqual({});
+  expect(employerAssignmentFilter('salon-a', 'employer-a')).toEqual({ employerId: 'salon-a' });
+  expect(employerAssignmentFilter(null)).toEqual({});
 });

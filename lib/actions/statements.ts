@@ -17,7 +17,7 @@ import { unbilledEntryFilter } from '../data/entries';
 import Entry from '@/models/Entry';
 import Settings from '@/models/Settings';
 import Statement from '@/models/Statement';
-import { employerEntryFilter, getEmployers } from '../employers';
+import { employerAssignmentFilter, getEmployers } from '../employers';
 import { STATEMENT_STATUSES, STATEMENT_TRANSITIONS } from '@/models/constants/statementStatuses';
 import type { ActionResult, ActionState, StatementStatus } from '../types';
 
@@ -46,7 +46,7 @@ export async function createStatement(_prevState: ActionState, formData: FormDat
           ...authQuery,
           date: { $gte: from, $lte: to },
           ...unbilledEntryFilter,
-          ...employerEntryFilter(employerId, employers[0]?.id),
+          ...employerAssignmentFilter(employerId, employers[0]?.id),
         },
         { statementId: statement._id },
         { session },
@@ -83,7 +83,7 @@ export async function syncStatement(id: string): Promise<ActionResult> {
           ...authQuery,
           date: { $gte: statement.periodStart, $lte: statement.periodEnd },
           ...unbilledEntryFilter,
-          ...employerEntryFilter(statement.employerId, employers[0]?.id),
+          ...employerAssignmentFilter(statement.employerId, employers[0]?.id),
         },
         { statementId: statement._id },
         { session },

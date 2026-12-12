@@ -11,8 +11,8 @@ export function getEmployers(settings: { employers?: EmployerData[] | null } | n
   return settings?.employers ?? [];
 }
 
-/** Entries without an employer are included with the first employer. */
-export function employerEntryFilter(employerId: string | null | undefined, unassignedEmployerId?: string | null) {
+/** Records without an employer are included with the first employer. */
+export function employerAssignmentFilter(employerId: string | null | undefined, unassignedEmployerId?: string | null) {
   if (!employerId) return {};
   return employerId === unassignedEmployerId
     ? { $or: [{ employerId }, { employerId: null }, { employerId: { $exists: false } }] }

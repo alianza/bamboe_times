@@ -5,7 +5,7 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { type AuthQuery, getCurrentUser, USER_DATA_TAGS } from '../serverUtils';
 import Entry, { type IEntry } from '@/models/Entry';
 import Statement from '@/models/Statement';
-import { employerEntryFilter } from '../employers';
+import { employerAssignmentFilter } from '../employers';
 import type { DateKey, EntryData, EntryStatus } from '../types';
 
 type LeanEntry = IEntry & { _id: Types.ObjectId };
@@ -71,7 +71,7 @@ async function getEntriesOfUserInRange(
     userId,
     date: { $gte: from, $lte: to },
     ...(unbilledOnly && unbilledEntryFilter),
-    ...employerEntryFilter(employerId, unassignedEmployerId),
+    ...employerAssignmentFilter(employerId, unassignedEmployerId),
   })
     .sort({ date: 1, createdAt: 1 })
     .lean<LeanEntry[]>();
@@ -123,7 +123,7 @@ async function getOldestUnbilledDateOfUser(
   tagEntries(userId);
   await dbConnect();
   const entry = await Entry.findOne(
-    { userId, ...unbilledEntryFilter, ...employerEntryFilter(employerId, unassignedEmployerId) },
+    { userId, ...unbilledEntryFilter, ...employerAssignmentFilter(employerId, unassignedEmployerId) },
     { date: 1 },
   )
     .sort({ date: 1 })
@@ -156,7 +156,7 @@ async function countUnbilledEntriesOfUser(
     userId,
     date: { $gte: from, $lte: to },
     ...unbilledEntryFilter,
-    ...employerEntryFilter(employerId, unassignedEmployerId),
+    ...employerAssignmentFilter(employerId, unassignedEmployerId),
   });
 }
 

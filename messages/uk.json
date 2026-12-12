@@ -219,7 +219,8 @@
       "title": "Звіти", "newReport": "Новий звіт", "awaitingPayment": "Очікують оплати",
       "sentReports": "{count, plural, one {# надісланий звіт} few {# надіслані звіти} many {# надісланих звітів} other {# надісланого звіту}}",
       "notSentYet": "Ще не надіслано", "drafts": "{count, plural, one {# чернетка} few {# чернетки} many {# чернеток} other {# чернетки}}",
-      "filterLabel": "Фільтрувати за статусом", "all": "Усі", "filterWithCount": "{label} ({count})",
+      "filterLabel": "Фільтрувати за статусом", "employerFilterLabel": "Фільтрувати за роботодавцем",
+      "allEmployers": "Усі роботодавці", "all": "Усі", "filterWithCount": "{label} ({count})",
       "treatments": "{count, plural, one {# процедура} few {# процедури} many {# процедур} other {# процедури}}", "empty": "Звітів поки немає."
     },
     "detail": {

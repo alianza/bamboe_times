@@ -477,6 +477,8 @@
       "notSentYet": "Not sent yet",
       "drafts": "{count, plural, one {# draft} other {# drafts}}",
       "filterLabel": "Filter by status",
+      "employerFilterLabel": "Filter by employer",
+      "allEmployers": "All employers",
       "all": "All",
       "filterWithCount": "{label} ({count})",
       "treatments": "{count, plural, one {# treatment} other {# treatments}}",

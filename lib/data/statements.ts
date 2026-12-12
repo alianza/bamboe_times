@@ -3,6 +3,7 @@ import { isValidObjectId, type Types } from 'mongoose';
 import dbConnect from '../dbConnect';
 import { cacheLife, cacheTag } from 'next/cache';
 import { getCurrentUser, USER_DATA_TAGS } from '../serverUtils';
+import { employerAssignmentFilter } from '../employers';
 import Statement, { type IStatement } from '@/models/Statement';
 import { STATEMENT_STATUSES_ENUM } from '@/models/constants/statementStatuses';
 import type { StatementData, StatementStatus } from '../types';
@@ -38,11 +39,20 @@ function tagStatements(userId: string) {
   cacheLife('hours');
 }
 
-async function getStatementsOfUser(userId: string, status?: StatementStatus) {
+async function getStatementsOfUser(
+  userId: string,
+  status?: StatementStatus,
+  employerId?: string,
+  unassignedEmployerId?: string,
+) {
   'use cache';
   tagStatements(userId);
   await dbConnect();
-  const statements = await Statement.find({ userId, ...(status && { status }) })
+  const statements = await Statement.find({
+    userId,
+    ...(status && { status }),
+    ...employerAssignmentFilter(employerId, unassignedEmployerId),
+  })
     .sort({ periodStart: -1, createdAt: -1 })
     .lean<LeanStatement[]>();
   return statements.map(toStatementData);
@@ -52,9 +62,9 @@ async function getStatementsOfUser(userId: string, status?: StatementStatus) {
  * Get the statements of the current user, newest period first
  * @param status {StatementStatus} - Optionally filter by status
  */
-export async function getStatements(status?: StatementStatus) {
+export async function getStatements(status?: StatementStatus, employerId?: string, unassignedEmployerId?: string) {
   const user = await getCurrentUser();
-  return getStatementsOfUser(user.id, status);
+  return getStatementsOfUser(user.id, status, employerId, unassignedEmployerId);
 }
 
 async function getStatementOfUser(userId: string, id: string) {
@@ -74,12 +84,12 @@ export async function getStatement(id: string) {
   return getStatementOfUser(user.id, id);
 }
 
-async function countStatementsOfUserByStatus(userId: string) {
+async function countStatementsOfUserByStatus(userId: string, employerId?: string, unassignedEmployerId?: string) {
   'use cache';
   tagStatements(userId);
   await dbConnect();
   const counts = await Statement.aggregate<{ _id: StatementStatus; count: number; totalCents: number }>([
-    { $match: { userId } },
+    { $match: { userId, ...employerAssignmentFilter(employerId, unassignedEmployerId) } },
     { $group: { _id: '$status', count: { $sum: 1 }, totalCents: { $sum: '$totals.totalCents' } } },
   ]);
 
@@ -94,7 +104,7 @@ async function countStatementsOfUserByStatus(userId: string) {
 /**
  * Count the statements of the current user per status
  */
-export async function countStatementsByStatus() {
+export async function countStatementsByStatus(employerId?: string, unassignedEmployerId?: string) {
   const user = await getCurrentUser();
-  return countStatementsOfUserByStatus(user.id);
+  return countStatementsOfUserByStatus(user.id, employerId, unassignedEmployerId);
 }

@@ -477,6 +477,8 @@
       "notSentYet": "Nog niet verzonden",
       "drafts": "{count, plural, one {# concept} other {# concepten}}",
       "filterLabel": "Filter op status",
+      "employerFilterLabel": "Filter op werkgever",
+      "allEmployers": "Alle werkgevers",
       "all": "Alle",
       "filterWithCount": "{label} ({count})",
       "treatments": "{count, plural, one {# behandeling} other {# behandelingen}}",
