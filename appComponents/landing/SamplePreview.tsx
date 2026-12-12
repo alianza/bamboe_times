@@ -6,7 +6,7 @@ import { eachDayOfInterval } from 'date-fns';
 import { ArrowRightIcon, CalendarDaysIcon, CheckCheckIcon, FileTextIcon, RotateCcwIcon, SendIcon } from 'lucide-react';
 import { CalendarDay } from '@/appComponents/calendar/CalendarDay';
 import { celebratePaid } from '@/appComponents/common/celebratePaid';
-import StatusBadge, { StatusDot } from '@/appComponents/common/StatusBadge';
+import StatusBadge from '@/appComponents/common/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { calcTotals, fromDateKey, getWeekNumber, toDateKey } from '@/lib/commonUtils';
@@ -24,6 +24,10 @@ const sampleEntries = [
   { date: '2026-11-11', type: ENTRY_TYPES.treatment, amountCents: 8000, cutPercent: treatmentCutPercent },
   { date: '2026-11-13', type: ENTRY_TYPES.hours, hours: 4, hourlyRateCents },
 ];
+const draftShifts = new Map<DateKey, { startTime: string; endTime: string | null }>([
+  ['2026-11-12', { startTime: '09:00', endTime: null }],
+  ['2026-11-14', { startTime: '10:00', endTime: '14:00' }],
+]);
 const sampleWeek = eachDayOfInterval({ start: fromDateKey(period.from), end: fromDateKey(period.to) }).map(toDateKey);
 const totals = calcTotals(sampleEntries);
 const totalsByDay = new Map(
@@ -59,6 +63,13 @@ export default function SamplePreview() {
   const [selectedDate, setSelectedDate] = useState<DateKey>(period.from);
   const reportTab = useRef<HTMLButtonElement>(null);
   const dayTotals = totalsByDay.get(selectedDate);
+  const dayDraft = draftShifts.get(selectedDate);
+  const draftDetails = dayDraft
+    ? dayDraft.endTime
+      ? t('plannedShift', { start: dayDraft.startTime, end: dayDraft.endTime })
+      : t('startsAtUnknown', { time: dayDraft.startTime })
+    : null;
+  const dayStatus = dayDraft ? 'planned' : dayTotals ? status : null;
   const { next, labelKey, Icon } = reportActions[status];
   const samplePeriod = f.period(period.from, period.to);
 
@@ -102,6 +113,7 @@ export default function SamplePreview() {
                   date={date}
                   totals={totalsByDay.get(date) ?? null}
                   status={totalsByDay.has(date) ? status : undefined}
+                  draftCount={draftShifts.has(date) ? 1 : 0}
                   variant="row"
                   inPeriod
                   selected={date === selectedDate}
@@ -119,7 +131,7 @@ export default function SamplePreview() {
               <span className="font-medium text-foreground">{f.dateKey(selectedDate, 'EEE d MMM')}</span>
               {' · '}
               {!dayTotals
-                ? t('noEntries')
+                ? draftDetails ?? t('noEntries')
                 : dayTotals.totalHours
                   ? t('hoursAtRate', { hours: f.hours(dayTotals.totalHours), rate: f.cents(hourlyRateCents) })
                   : t('treatmentCut', {
@@ -127,11 +139,7 @@ export default function SamplePreview() {
                       gross: f.cents(dayTotals.treatmentGrossCents),
                     })}
             </p>
-            {dayTotals && (
-              <p className="flex items-center gap-1.5">
-                <StatusDot status={status} /> {tCommon(`statementStatus.${status}`)}
-              </p>
-            )}
+            {dayStatus && <StatusBadge status={dayStatus} />}
           </div>
           <div className="mt-3 rounded-xl border px-3 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -164,6 +172,9 @@ export default function SamplePreview() {
                 <dd className="font-semibold">{f.cents(totals.totalCents)}</dd>
               </div>
             </dl>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {t('draftEntriesExcluded', { count: draftShifts.size })}
+            </p>
           </div>
         </TabsContent>
 

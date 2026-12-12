@@ -60,12 +60,20 @@ export function parseEuroToCents(input: FormDataEntryValue | string | null | und
 }
 
 /**
- * Parse hours, accepting decimals ("3.5", "3,5") and durations ("3:30")
+ * Parse written durations ("3 hours and 30 minutes"), H:mm, or decimal hours
  */
 export function parseHours(input: FormDataEntryValue | string | null | undefined): number | null {
   if (typeof input !== 'string') return null;
-  const match = input.trim().match(/^(\d{1,2}):([0-5]\d)$/);
+  const duration = input.trim();
+  const match = duration.match(/^(\d{1,2}):([0-5]\d)$/);
   if (match) return Number(match[1]) + Number(match[2]) / 60;
+
+  const written = duration.match(/^(?:(\d+)\s+hours?(?:\s+and\s+(\d+)\s+minutes?)?|(\d+)\s+minutes?)$/i);
+  if (written) {
+    const hours = Number(written[1] ?? 0) + Number(written[2] ?? written[3] ?? 0) / 60;
+    return Number.isFinite(hours) ? hours : null;
+  }
+
   return parseDecimal(input);
 }
 
@@ -127,6 +135,17 @@ const BIWEEKLY_ANCHOR: DateKey = '2026-12-07';
 
 /** Convert a Date to a "YYYY-MM-DD" key (local time) */
 export const toDateKey = (date: Date): DateKey => format(date, DATE_KEY_FORMAT);
+
+/** Convert an instant to a date key in the given timezone rather than the runtime's local timezone. */
+export function toDateKeyInTimeZone(date: Date, timeZone: string): DateKey {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type)?.value).join('-');
+}
 
 /** Convert a "YYYY-MM-DD" key to a local Date */
 export const fromDateKey = (key: DateKey) => parse(key, DATE_KEY_FORMAT, PARSE_REFERENCE_DATE);

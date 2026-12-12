@@ -21,6 +21,7 @@ type CalendarDayProps = {
   date: DateKey;
   totals: Totals | null;
   status?: EntryStatus;
+  draftCount?: number;
   variant: 'row' | 'cell';
   today?: boolean;
   inMonth?: boolean;
@@ -34,6 +35,7 @@ export function CalendarDay({
   date,
   totals,
   status,
+  draftCount = 0,
   variant,
   today,
   inMonth = true,
@@ -45,10 +47,14 @@ export function CalendarDay({
   const t = useTranslations('Calendar');
   const f = useFormatters();
   const isRow = variant === 'row';
-  const details = totals && [
-    totals.totalHours > 0 && f.hours(totals.totalHours),
-    totals.treatmentCount > 0 && t('day.treatmentCount', { count: totals.treatmentCount }),
-  ];
+  const details = totals
+    ? [
+        totals.totalHours > 0 && f.hours(totals.totalHours),
+        totals.treatmentCount > 0 && t('day.treatmentCount', { count: totals.treatmentCount }),
+      ].filter(Boolean)
+    : [];
+  const draftLabel = draftCount > 0 ? t('day.draftCount', { count: draftCount }) : null;
+  const dayStatus = status ?? (draftCount > 0 ? 'planned' : undefined);
 
   return (
     <button
@@ -64,7 +70,7 @@ export function CalendarDay({
         selected && 'bg-primary/10 ring-1 ring-primary/50 ring-inset',
         className,
       )}
-      aria-label={`${f.dateKey(date, 'EEEE d MMMM')}${totals ? `, ${f.cents(totals.totalCents)}` : ''}`}
+      aria-label={`${f.dateKey(date, 'EEEE d MMMM')}${totals ? `, ${f.cents(totals.totalCents)}` : ''}${draftLabel ? `, ${draftLabel}` : ''}`}
       aria-pressed={selected}
     >
       {isRow ? (
@@ -78,13 +84,11 @@ export function CalendarDay({
             <span className="text-[0.65rem] uppercase">{f.dateKey(date, 'EEE')}</span>
             <span className={cn('text-base font-semibold', !today && 'text-foreground')}>{Number(date.slice(8))}</span>
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-            {details?.filter(Boolean).join(' · ')}
-          </span>
-          {totals && (
+          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{details.join(' · ')}</span>
+          {(totals || dayStatus) && (
             <span className="flex items-center gap-2">
-              <span className="font-semibold tabular-nums">{f.cents(totals.totalCents)}</span>
-              {status && <StatusDot status={status} />}
+              {totals && <span className="font-semibold tabular-nums">{f.cents(totals.totalCents)}</span>}
+              {dayStatus && <StatusDot status={dayStatus} />}
             </span>
           )}
         </>
@@ -99,7 +103,7 @@ export function CalendarDay({
             >
               {Number(date.slice(8))}
             </span>
-            {status && <StatusDot status={status} />}
+            {dayStatus && <StatusDot status={dayStatus} />}
           </span>
           {totals && (
             <span className="truncate text-[0.65rem] font-semibold tabular-nums sm:text-xs">
@@ -112,6 +116,7 @@ export function CalendarDay({
           {totals && totals.treatmentCount > 0 && (
             <span className="truncate text-xs text-muted-foreground">{totals.treatmentCount} ✂</span>
           )}
+          {draftLabel && <span className="truncate text-xs text-muted-foreground">{draftLabel}</span>}
         </>
       )}
     </button>

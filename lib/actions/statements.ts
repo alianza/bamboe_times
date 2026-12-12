@@ -13,6 +13,7 @@ import {
 import { redirect } from '@/i18n/navigation';
 import { isDateKey } from '../commonUtils';
 import { recalcStatement } from '../statementUtils';
+import { unbilledEntryFilter } from '../data/entries';
 import Entry from '@/models/Entry';
 import Statement from '@/models/Statement';
 import { STATEMENT_STATUSES, STATEMENT_TRANSITIONS } from '@/models/constants/statementStatuses';
@@ -36,7 +37,7 @@ export async function createStatement(_prevState: ActionState, formData: FormDat
     statementId = await connection.transaction(async (session) => {
       const statement = new Statement({ ...authQuery, periodStart: from, periodEnd: to });
       await Entry.updateMany(
-        { ...authQuery, date: { $gte: from, $lte: to }, statementId: null },
+        { ...authQuery, date: { $gte: from, $lte: to }, ...unbilledEntryFilter },
         { statementId: statement._id },
         { session },
       );
@@ -67,7 +68,7 @@ export async function syncStatement(id: string): Promise<ActionResult> {
       if (statement.status !== STATEMENT_STATUSES.draft) throw new AppError('onlyDraftsChangeable');
 
       const { modifiedCount } = await Entry.updateMany(
-        { ...authQuery, date: { $gte: statement.periodStart, $lte: statement.periodEnd }, statementId: null },
+        { ...authQuery, date: { $gte: statement.periodStart, $lte: statement.periodEnd }, ...unbilledEntryFilter },
         { statementId: statement._id },
         { session },
       );

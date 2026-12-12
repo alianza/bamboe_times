@@ -2,6 +2,8 @@
   "Actions": {
     "entryAdded": "Registratie toegevoegd",
     "entryUpdated": "Registratie bijgewerkt",
+    "entryDraftSaved": "Concept opgeslagen",
+    "entryConfirmed": "Registratie bevestigd",
     "entryDeleted": "Registratie verwijderd",
     "settingsSaved": "Instellingen opgeslagen",
     "entriesAdded": "{count, plural, one {# registratie} other {# registraties}} toegevoegd",
@@ -20,7 +22,8 @@
     "metaTitle": "Kalender",
     "setRatesHint": "Stel eerst je uurtarief en aandeel in bij de instellingen, dan worden ze automatisch ingevuld.",
     "day": {
-      "treatmentCount": "{count, plural, one {# behandeling} other {# behandelingen}}"
+      "treatmentCount": "{count, plural, one {# behandeling} other {# behandelingen}}",
+      "draftCount": "{count, plural, one {# geplande registratie} other {# geplande registraties}}"
     },
     "month": {
       "today": "Vandaag",
@@ -28,10 +31,18 @@
       "nextMonth": "Volgende maand",
       "week": "Week {number}",
       "legend": {
+        "planned": "Gepland",
         "unbilled": "Open",
         "draft": "In conceptoverzicht",
         "sent": "Verzonden",
         "paid": "Betaald"
+      },
+      "legendDescription": {
+        "planned": "Gepland werk. Het telt niet mee in totalen en overzichten totdat je het als gewerkt markeert.",
+        "unbilled": "Geregistreerd werk dat meetelt in totalen, maar nog niet aan een overzicht is toegevoegd.",
+        "draft": "Deze registratie staat in een overzicht dat nog niet als verzonden is gemarkeerd. Je kunt de registratie nog bewerken.",
+        "sent": "Het overzicht is gemarkeerd als verzonden en wacht op betaling. De registraties zijn vergrendeld.",
+        "paid": "Het overzicht is als betaald gemarkeerd. De registraties zijn vergrendeld."
       },
       "periodTitle": {
         "current": "{interval, select, weekly {Deze week} biweekly {Deze 2 weken} other {Deze maand}}",
@@ -45,6 +56,8 @@
       "treatments": "Behandelingen",
       "total": "Totaal",
       "noEntries": "Geen registraties",
+      "noLoggedEntries": "Geen afgeronde registraties",
+      "draftCount": "{count, plural, one {# geplande registratie} other {# geplande registraties}}",
       "notReported": "{count} open",
       "everythingReported": "Alles doorgegeven",
       "reportPeriod": "{interval, select, weekly {Week doorgeven} biweekly {2 weken doorgeven} other {Maand doorgeven}}",
@@ -61,6 +74,11 @@
       "delete": "Verwijderen",
       "total": "Totaal {amount}",
       "noEntries": "Nog geen registraties",
+      "noLoggedEntries": "Geen afgeronde registraties",
+      "draftCount": "{count, plural, one {# conceptregistratie} other {# conceptregistraties}}",
+      "startsAt": "Begint om {time}",
+      "endTimeTbd": "Eindtijd onbekend",
+      "estimated": "Geschat",
       "addEntry": "Registratie toevoegen"
     },
     "entryForm": {
@@ -71,12 +89,14 @@
       "hoursHint": "Bijv. 4, 3,5 of 3:30",
       "start": "Begin",
       "end": "Eind",
+      "endOptional": "Eind (optioneel)",
       "breakMinutes": "Pauze (min)",
       "removeBreak": "Pauze verwijderen",
       "addBreak": "Pauze toevoegen",
       "shiftDurationNextDay": "{duration}, eindigt de volgende dag",
       "breakTooLong": "De pauze is langer dan de gewerkte tijd",
       "endBeforeStartHint": "Een eindtijd vóór de begintijd betekent de volgende dag",
+      "endTimeUnknownHint": "Laat de eindtijd leeg als die nog niet bekend is.",
       "hourlyRate": "Uurtarief (€)",
       "description": "Omschrijving",
       "descriptionHint": "Bijv. de naam van de hond of de behandeling",
@@ -86,6 +106,12 @@
       "cutPercent": "Jouw aandeel (%)",
       "note": "Notitie (optioneel)",
       "earns": "Levert <b>{amount}</b> op",
+      "markAsWorked": "Markeer als gewerkt",
+      "confirmDraftHint": "Pas de gegevens zo nodig aan en bevestig om deze registratie mee te tellen in totalen en overzichten.",
+      "draftHint": "Conceptregistraties tellen niet mee in totalen en overzichten. Je kunt deze registratie bevestigen op de geplande dag of later.",
+      "confirmEntry": "Registratie bevestigen",
+      "saveDraft": "Concept opslaan",
+      "addDraft": "Concept toevoegen",
       "cancel": "Annuleren",
       "save": "Opslaan",
       "add": "Toevoegen"
@@ -166,6 +192,9 @@
       "noEntries": "Geen registraties",
       "hoursAtRate": "{hours} à {rate}/u",
       "treatmentCut": "Trimbehandeling · {percent}% van {gross}",
+      "plannedShift": "Geplande dienst {start}–{end}",
+      "startsAtUnknown": "Begint om {time} · Eindtijd onbekend",
+      "draftEntriesExcluded": "{count, plural, one {# geplande registratie telt} other {# geplande registraties tellen}} niet mee in totalen of het overzicht.",
       "sampleWeek": "Voorbeeldweek",
       "viewReport": "Bekijk overzicht",
       "hours": "Uren",
@@ -244,6 +273,7 @@
   },
   "Common": {
     "statementStatus": {
+      "planned": "Gepland",
       "unbilled": "Open",
       "draft": "Concept",
       "sent": "Verzonden",
@@ -331,6 +361,7 @@
     "hourlyRateInvalid": "Vul een geldig uurtarief in, bijv. 15,50",
     "amountInvalid": "Vul een geldig bedrag in, bijv. 45 of 45,50",
     "cutInvalid": "Vul een geldig percentage voor je aandeel in, bijv. 50",
+    "draftConfirmFuture": "Je kunt een concept op de geplande dag of later bevestigen",
     "themeColorInvalid": "Kies een geldige themakleur",
     "entryNotFound": "Registratie niet gevonden",
     "statementNotFound": "Overzicht niet gevonden",

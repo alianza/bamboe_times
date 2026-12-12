@@ -8,11 +8,13 @@ import Statement from '@/models/Statement';
 import type { DateKey, EntryData, EntryStatus } from '../types';
 
 type LeanEntry = IEntry & { _id: Types.ObjectId };
+// Entries saved before drafts were introduced have no isDraft field and are already logged.
+export const unbilledEntryFilter = { statementId: null, isDraft: { $ne: true } };
 
 /**
  * Convert a lean entry document to a plain, serializable object
  */
-export function toEntryData(entry: LeanEntry, status: EntryStatus): EntryData {
+export function toEntryData(entry: LeanEntry, status: Exclude<EntryStatus, 'planned'>): EntryData {
   return {
     id: entry._id.toString(),
     date: entry.date,
@@ -27,7 +29,7 @@ export function toEntryData(entry: LeanEntry, status: EntryStatus): EntryData {
     cutPercent: entry.cutPercent ?? null,
     note: entry.note ?? null,
     statementId: entry.statementId?.toString() ?? null,
-    status,
+    status: entry.isDraft ? 'planned' : status,
   };
 }
 
@@ -59,7 +61,7 @@ async function getEntriesOfUserInRange(userId: string, from: DateKey, to: DateKe
   const entries = await Entry.find({
     userId,
     date: { $gte: from, $lte: to },
-    ...(unbilledOnly && { statementId: null }),
+    ...(unbilledOnly && unbilledEntryFilter),
   })
     .sort({ date: 1, createdAt: 1 })
     .lean<LeanEntry[]>();
@@ -70,7 +72,7 @@ async function getEntriesOfUserInRange(userId: string, from: DateKey, to: DateKe
  * Get the entries of the current user between two dates (inclusive)
  * @param from {DateKey}
  * @param to {DateKey}
- * @param unbilledOnly {boolean} - Only return entries that are not part of a statement yet
+ * @param unbilledOnly {boolean} - Only return logged entries that are not part of a statement yet
  */
 export async function getEntriesInRange(from: DateKey, to: DateKey, { unbilledOnly = false } = {}) {
   const user = await getCurrentUser();
@@ -98,14 +100,14 @@ async function getOldestUnbilledDateOfUser(userId: string): Promise<DateKey | nu
   'use cache';
   tagEntries(userId);
   await dbConnect();
-  const entry = await Entry.findOne({ userId, statementId: null }, { date: 1 })
+  const entry = await Entry.findOne({ userId, ...unbilledEntryFilter }, { date: 1 })
     .sort({ date: 1 })
     .lean<Pick<IEntry, 'date'>>();
   return entry?.date ?? null;
 }
 
 /**
- * Get the date of the oldest entry of the current user that is not part of any statement yet
+ * Get the date of the oldest logged entry of the current user that is not part of any statement yet
  */
 export async function getOldestUnbilledDate(): Promise<DateKey | null> {
   const user = await getCurrentUser();
@@ -116,11 +118,11 @@ async function countUnbilledEntriesOfUser(userId: string, from: DateKey, to: Dat
   'use cache';
   tagEntries(userId);
   await dbConnect();
-  return Entry.countDocuments({ userId, date: { $gte: from, $lte: to }, statementId: null });
+  return Entry.countDocuments({ userId, date: { $gte: from, $lte: to }, ...unbilledEntryFilter });
 }
 
 /**
- * Count the entries in a period that are not part of any statement yet
+ * Count the logged entries in a period that are not part of any statement yet
  */
 export async function countUnbilledEntries(from: DateKey, to: DateKey) {
   const user = await getCurrentUser();

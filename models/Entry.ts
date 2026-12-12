@@ -16,6 +16,7 @@ export interface IEntry {
   amountCents?: number | null;
   cutPercent?: number | null;
   note?: string | null;
+  isDraft?: boolean;
   statementId: Types.ObjectId | null;
 }
 
@@ -51,6 +52,7 @@ const EntrySchema = new Schema<IEntry>(
     amountCents: { type: Number, min: [0, 'amountNegative'], validate: integerValidator },
     cutPercent: { type: Number, min: [0, 'cutMin'], max: [100, 'cutMax'] },
     note: { type: String, trim: true, maxlength: [500, 'noteTooLong'] },
+    isDraft: { type: Boolean, default: false },
     statementId: { type: Schema.Types.ObjectId, ref: 'Statement', default: null },
     userId: { type: String, required: [true, AUTH_ERROR_MESSAGE] },
   },
@@ -62,10 +64,14 @@ EntrySchema.index({ userId: 1, statementId: 1 });
 
 // Each entry type requires its own fields; fields of the other type are cleared
 EntrySchema.pre('validate', function () {
+  if (this.isDraft && this.statementId) throw new Error('An entry in a report cannot be saved as a draft');
+
   if (this.type === ENTRY_TYPES.hours) {
-    if (this.hours == null) throw new Error('hoursRequired');
+    if (this.hours == null && !(this.isDraft && this.startTime && !this.endTime)) throw new Error('hoursRequired');
     if (this.hourlyRateCents == null) throw new Error('hourlyRateRequired');
-    if (!this.startTime !== !this.endTime) throw new Error('shiftTimesRequired');
+    if ((!this.startTime && this.endTime) || (this.startTime && !this.endTime && !this.isDraft)) {
+      throw new Error('shiftTimesRequired');
+    }
     if (!this.startTime) this.startTime = this.endTime = this.breakMinutes = undefined;
     this.amountCents = this.cutPercent = this.description = undefined;
   }
@@ -77,4 +83,7 @@ EntrySchema.pre('validate', function () {
   }
 });
 
-export default (models?.Entry as Model<IEntry>) || model<IEntry>('Entry', EntrySchema);
+// Next.js can reload this module while Mongoose still holds the previous validation hooks.
+export default process.env.NODE_ENV === 'development'
+  ? model<IEntry>('Entry', EntrySchema, undefined, { overwriteModels: true })
+  : ((models.Entry as Model<IEntry> | undefined) ?? model<IEntry>('Entry', EntrySchema));

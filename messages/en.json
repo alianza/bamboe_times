@@ -2,6 +2,8 @@
   "Actions": {
     "entryAdded": "Entry added",
     "entryUpdated": "Entry updated",
+    "entryDraftSaved": "Draft saved",
+    "entryConfirmed": "Entry confirmed",
     "entryDeleted": "Entry deleted",
     "settingsSaved": "Settings saved",
     "entriesAdded": "Added {count, plural, one {# entry} other {# entries}}",
@@ -20,7 +22,8 @@
     "metaTitle": "Calendar",
     "setRatesHint": "Set your hourly rate and cut in the settings first, so they're filled in automatically.",
     "day": {
-      "treatmentCount": "{count, plural, one {# treatment} other {# treatments}}"
+      "treatmentCount": "{count, plural, one {# treatment} other {# treatments}}",
+      "draftCount": "{count, plural, one {# planned entry} other {# planned entries}}"
     },
     "month": {
       "today": "Today",
@@ -28,10 +31,18 @@
       "nextMonth": "Next month",
       "week": "Week {number}",
       "legend": {
+        "planned": "Planned",
         "unbilled": "Not reported",
         "draft": "In draft report",
         "sent": "Sent",
         "paid": "Paid"
+      },
+      "legendDescription": {
+        "planned": "Planned work. It stays out of totals and reports until you mark it as worked.",
+        "unbilled": "Logged work that counts toward totals but has not been added to a report yet.",
+        "draft": "This entry is in a report that has not been marked as sent. You can still edit the entry.",
+        "sent": "The report is marked as sent and is awaiting payment. Its entries are locked.",
+        "paid": "The report is marked as paid. Its entries are locked."
       },
       "periodTitle": {
         "current": "{interval, select, weekly {This week} biweekly {These 2 weeks} other {This month}}",
@@ -45,6 +56,8 @@
       "treatments": "Treatments",
       "total": "Total",
       "noEntries": "No entries",
+      "noLoggedEntries": "No logged entries",
+      "draftCount": "{count, plural, one {# planned entry} other {# planned entries}}",
       "notReported": "{count} not reported",
       "everythingReported": "Everything reported",
       "reportPeriod": "{interval, select, weekly {Report week} biweekly {Report 2 weeks} other {Report month}}",
@@ -61,6 +74,11 @@
       "delete": "Delete",
       "total": "Total {amount}",
       "noEntries": "No entries yet",
+      "noLoggedEntries": "No logged entries",
+      "draftCount": "{count, plural, one {# draft entry} other {# draft entries}}",
+      "startsAt": "Starts at {time}",
+      "endTimeTbd": "End time TBD",
+      "estimated": "Est.",
       "addEntry": "Add entry"
     },
     "entryForm": {
@@ -71,12 +89,14 @@
       "hoursHint": "E.g. 4, 3,5 or 3:30",
       "start": "Start",
       "end": "End",
+      "endOptional": "End (optional)",
       "breakMinutes": "Break (min)",
       "removeBreak": "Remove break",
       "addBreak": "Add break",
       "shiftDurationNextDay": "{duration}, ends the next day",
       "breakTooLong": "The break is longer than the time worked",
       "endBeforeStartHint": "An end before the start means the next day",
+      "endTimeUnknownHint": "Leave the end time blank if it is not known yet.",
       "hourlyRate": "Hourly rate (€)",
       "description": "Description",
       "descriptionHint": "E.g. the dog's name or the treatment",
@@ -86,6 +106,12 @@
       "cutPercent": "Your cut (%)",
       "note": "Note (optional)",
       "earns": "Earns <b>{amount}</b>",
+      "markAsWorked": "Mark as worked",
+      "confirmDraftHint": "Adjust the details if needed, then confirm to include this entry in totals and reports.",
+      "draftHint": "Draft entries stay out of totals and reports. You can confirm this entry on its scheduled day or later.",
+      "confirmEntry": "Confirm entry",
+      "saveDraft": "Save draft",
+      "addDraft": "Add draft",
       "cancel": "Cancel",
       "save": "Save",
       "add": "Add"
@@ -166,6 +192,9 @@
       "noEntries": "No entries",
       "hoursAtRate": "{hours} at {rate}/h",
       "treatmentCut": "Grooming treatment · {percent}% of {gross}",
+      "plannedShift": "Planned shift {start}–{end}",
+      "startsAtUnknown": "Starts at {time} · End time TBD",
+      "draftEntriesExcluded": "{count, plural, one {# planned entry is} other {# planned entries are}} not included in totals or the report.",
       "sampleWeek": "Sample week",
       "viewReport": "View report",
       "hours": "Hours",
@@ -244,6 +273,7 @@
   },
   "Common": {
     "statementStatus": {
+      "planned": "Planned",
       "unbilled": "Not reported",
       "draft": "Draft",
       "sent": "Sent",
@@ -331,6 +361,7 @@
     "hourlyRateInvalid": "Please enter a valid hourly rate, e.g. 15,50",
     "amountInvalid": "Please enter a valid amount, e.g. 45 or 45,50",
     "cutInvalid": "Please enter a valid cut percentage, e.g. 50",
+    "draftConfirmFuture": "You can confirm a draft on its scheduled day or later",
     "themeColorInvalid": "Please select a valid theme color",
     "entryNotFound": "Entry not found",
     "statementNotFound": "Statement not found",

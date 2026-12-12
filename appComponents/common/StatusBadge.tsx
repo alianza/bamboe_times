@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { EntryStatus } from '@/lib/types';
 
 export const STATUS_DOT_CLASSES: Record<EntryStatus, string> = {
+  planned: 'border border-dashed border-muted-foreground',
   unbilled: 'bg-status-unbilled',
   draft: 'bg-status-draft',
   sent: 'bg-status-sent',

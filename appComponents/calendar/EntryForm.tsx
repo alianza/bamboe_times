@@ -27,6 +27,7 @@ type HoursMode = (typeof HOURS_MODES)[keyof typeof HOURS_MODES];
 
 type EntryFormProps = {
   date: DateKey;
+  today: DateKey | null;
   settings: SettingsData;
   /** The entry to edit, or undefined to add a new one */
   entry?: EntryData;
@@ -34,7 +35,7 @@ type EntryFormProps = {
   onCancel: () => void;
 };
 
-function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps) {
+function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFormProps) {
   const t = useTranslations('Calendar.entryForm');
   const f = useFormatters();
   const [state, formAction, isPending] = useActionState(saveEntry, null);
@@ -42,7 +43,8 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
 
   const [type, setType] = useState<EntryType>(entry?.type ?? ENTRY_TYPES.hours);
   const [hoursMode, setHoursMode] = useState<HoursMode>(entry?.startTime ? HOURS_MODES.times : HOURS_MODES.duration);
-  const [hours, setHours] = useState(entry?.hours != null ? String(entry.hours) : '');
+  const initialDuration = entry?.hours == null ? '' : f.number(entry.hours);
+  const [duration, setDuration] = useState(initialDuration);
   const [startTime, setStartTime] = useState(entry?.startTime ?? '');
   const [endTime, setEndTime] = useState(entry?.endTime ?? '');
   const [breakMinutes, setBreakMinutes] = useState(entry?.breakMinutes ? String(entry.breakMinutes) : '');
@@ -52,9 +54,20 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
   const [hourlyRate, setHourlyRate] = useState(centsToInput(entry?.hourlyRateCents ?? settings.hourlyRateCents));
   const [amount, setAmount] = useState(centsToInput(entry?.amountCents));
   const [cutPercent, setCutPercent] = useState(String(entry?.cutPercent ?? settings.defaultCutPercent));
+  const [confirmDraft, setConfirmDraft] = useState(false);
+
+  const isDraft = entry ? entry.status === 'planned' : today !== null && date > today;
+  const canConfirm = entry?.status === 'planned' && today !== null && date <= today;
+  const willConfirm = canConfirm && confirmDraft;
+  const endRequired = !isDraft || willConfirm;
+  const saveLabel = entry ? t('save') : t('add');
+  const submitLabel = willConfirm ? t('confirmEntry') : isDraft ? t(entry ? 'saveDraft' : 'addDraft') : saveLabel;
 
   const shiftHours =
     startTime && endTime ? calcShiftHours(startTime, endTime, breakMinutes ? Number(breakMinutes) : 0) : null;
+  // Keep the exact saved hours when editing a legacy duration with sub-minute precision.
+  const unchangedDuration = entry?.hours != null && duration === initialDuration;
+  const durationHours = unchangedDuration ? entry.hours : parseHours(duration);
 
   const addBreak = () => {
     setShowBreak(true);
@@ -68,7 +81,7 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
 
   const preview = calcEntryEarnings({
     type,
-    hours: hoursMode === HOURS_MODES.times ? shiftHours : parseHours(hours),
+    hours: hoursMode === HOURS_MODES.times ? shiftHours : durationHours,
     hourlyRateCents: parseEuroToCents(hourlyRate),
     amountCents: parseEuroToCents(amount),
     cutPercent: parseDecimal(cutPercent),
@@ -78,6 +91,7 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
     <form action={formAction} className="flex flex-col gap-4">
       {entry && <input type="hidden" name="id" value={entry.id} />}
       <input type="hidden" name="date" value={date} />
+      <input type="hidden" name="timeZone" value={Intl.DateTimeFormat().resolvedOptions().timeZone} />
       <input type="hidden" name="type" value={type} />
 
       <Tabs value={type} onValueChange={(value) => setType(value as EntryType)}>
@@ -102,18 +116,20 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
           </Tabs>
 
           {hoursMode === HOURS_MODES.duration ? (
-            <FormField id="hours" label={t('hours')} hint={t('hoursHint')} required>
-              <Input
-                id="hours"
-                name="hours"
-                type="text"
-                value={hours}
-                onChange={(e) => setHours(e.target.value)}
-                autoComplete="off"
-                autoFocus
-                required
-              />
-            </FormField>
+            <>
+              <input type="hidden" name="hours" value={unchangedDuration ? String(entry?.hours) : duration} />
+              <FormField id="hours" label={t('duration')} hint={t('hoursHint')} required>
+                <Input
+                  id="hours"
+                  type="text"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  autoComplete="off"
+                  autoFocus
+                  required
+                />
+              </FormField>
+            </>
           ) : (
             <div className="grid grid-cols-2 gap-3">
               <FormField id="startTime" label={t('start')} required>
@@ -127,14 +143,14 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
                   required
                 />
               </FormField>
-              <FormField id="endTime" label={t('end')} required>
+              <FormField id="endTime" label={endRequired ? t('end') : t('endOptional')} required={endRequired}>
                 <Input
                   id="endTime"
                   name="endTime"
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  required
+                  required={endRequired}
                 />
               </FormField>
               {showBreak ? (
@@ -178,9 +194,11 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
                   ? startTime && endTime && endTime <= startTime
                     ? t('shiftDurationNextDay', { duration: f.shiftDuration(shiftHours) })
                     : f.shiftDuration(shiftHours)
-                  : startTime && endTime
-                    ? t('breakTooLong')
-                    : t('endBeforeStartHint')}
+                  : startTime && !endTime && isDraft
+                    ? t('endTimeUnknownHint')
+                    : startTime && endTime
+                      ? t('breakTooLong')
+                      : t('endBeforeStartHint')}
               </p>
             </div>
           )}
@@ -242,6 +260,24 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
         <Textarea id="note" name="note" rows={2} defaultValue={entry?.note ?? ''} />
       </FormField>
 
+      {isDraft && (
+        <div className="space-y-1 rounded-lg border p-3 text-sm">
+          {canConfirm && (
+            <label className="flex items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                name="confirmDraft"
+                checked={confirmDraft}
+                onChange={(event) => setConfirmDraft(event.target.checked)}
+                className="size-4 accent-primary"
+              />
+              {t('markAsWorked')}
+            </label>
+          )}
+          <p className="text-muted-foreground">{canConfirm ? t('confirmDraftHint') : t('draftHint')}</p>
+        </div>
+      )}
+
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           {t.rich('earns', {
@@ -253,7 +289,7 @@ function EntryForm({ date, settings, entry, onSaved, onCancel }: EntryFormProps)
           <Button type="button" variant="ghost" onClick={onCancel} disabled={isPending}>
             {t('cancel')}
           </Button>
-          <SubmitButton pending={isPending}>{entry ? t('save') : t('add')}</SubmitButton>
+          <SubmitButton pending={isPending}>{submitLabel}</SubmitButton>
         </div>
       </div>
     </form>

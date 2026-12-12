@@ -6,6 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { ChevronLeftIcon, ChevronRightIcon, FilePlus2Icon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { PendingIcon, PendingLabel } from '@/appComponents/common/LinkPending';
 import { StatusDot } from '@/appComponents/common/StatusBadge';
 import { useToday } from '@/hooks/use-today';
@@ -14,9 +15,10 @@ import DayEditor from './DayEditor';
 import { calcTotals, getWeekNumber, shiftMonth, shiftPeriod } from '@/lib/commonUtils';
 import { useFormatters } from '@/lib/formatters';
 import { REPORT_INTERVALS } from '@/models/constants/reportIntervals';
-import type { DateKey, EntryData, EntryStatus, Period, ReportInterval, SettingsData } from '@/lib/types';
+import type { DateKey, EntryData, Period, ReportInterval, SettingsData } from '@/lib/types';
 
-const STATUS_ORDER: EntryStatus[] = ['unbilled', 'draft', 'sent', 'paid'];
+const LOGGED_STATUS_ORDER = ['unbilled', 'draft', 'sent', 'paid'] as const;
+const STATUS_ORDER = ['planned', ...LOGGED_STATUS_ORDER] as const;
 
 const monthLinkClass = buttonVariants({ variant: 'outline', size: 'icon-sm' });
 
@@ -30,9 +32,16 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-/** The least progressed status of a day, e.g. "unbilled" if any entry hasn't been reported yet */
-const getDayStatus = (entries: EntryData[]) =>
-  STATUS_ORDER[Math.min(...entries.map(({ status }) => STATUS_ORDER.indexOf(status)))];
+const isLogged = (entry: EntryData) => entry.status !== 'planned';
+
+function getDaySummary(entries: EntryData[]) {
+  const logged = entries.filter(isLogged);
+  return {
+    totals: logged.length ? calcTotals(logged) : null,
+    status: LOGGED_STATUS_ORDER.find((status) => logged.some((entry) => entry.status === status)),
+    draftCount: entries.length - logged.length,
+  };
+}
 
 const inPeriod = (date: DateKey | null, { from, to }: Period) => !!date && date >= from && date <= to;
 
@@ -73,11 +82,12 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
   const nextPeriod = periods[periodIndex + 1];
 
   const entriesByDate = useMemo(() => Map.groupBy(entries, ({ date }) => date), [entries]);
-  const monthTotals = calcTotals(entries.filter(({ date }) => date.startsWith(monthKey)));
+  const monthTotals = calcTotals(entries.filter((entry) => isLogged(entry) && entry.date.startsWith(monthKey)));
   const periodEntries = entries.filter(({ date }) => inPeriod(date, period));
-  const periodTotals = calcTotals(periodEntries);
-  const unbilledCount = periodEntries.filter(({ status }) => status === 'unbilled').length;
-
+  const loggedPeriodEntries = periodEntries.filter(isLogged);
+  const periodTotals = calcTotals(loggedPeriodEntries);
+  const unbilledCount = loggedPeriodEntries.filter(({ status }) => status === 'unbilled').length;
+  const periodDraftCount = periodEntries.length - loggedPeriodEntries.length;
   const selectDate = (date: DateKey) => {
     setSelectedDate(date);
     const selectedPeriod = periods.find((period) => inPeriod(date, period));
@@ -124,7 +134,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         {weeks.map((week) => {
           const days = week.filter((date) => date.startsWith(monthKey));
           if (!days.length) return null;
-          const weekEntries = week.flatMap((date) => entriesByDate.get(date) ?? []);
+          const weekEntries = week.flatMap((date) => entriesByDate.get(date) ?? []).filter(isLogged);
           const weekNumber = getWeekNumber(week[0], settings.weekStartsOn);
           return (
             <section key={week[0]} aria-label={t('week', { number: weekNumber })}>
@@ -136,22 +146,18 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
                 )}
               </h2>
               <ul className="overflow-hidden rounded-xl border">
-                {days.map((date) => {
-                  const dayEntries = entriesByDate.get(date) ?? [];
-                  return (
-                    <li key={date} className="not-last:border-b">
-                      <CalendarDay
-                        date={date}
-                        totals={dayEntries.length ? calcTotals(dayEntries) : null}
-                        status={dayEntries.length ? getDayStatus(dayEntries) : undefined}
-                        variant="row"
-                        today={date === today}
-                        inPeriod={!monthly && inPeriod(date, period)}
-                        onSelect={selectDate}
-                      />
-                    </li>
-                  );
-                })}
+                {days.map((date) => (
+                  <li key={date} className="not-last:border-b">
+                    <CalendarDay
+                      date={date}
+                      {...getDaySummary(entriesByDate.get(date) ?? [])}
+                      variant="row"
+                      today={date === today}
+                      inPeriod={!monthly && inPeriod(date, period)}
+                      onSelect={selectDate}
+                    />
+                  </li>
+                ))}
               </ul>
             </section>
           );
@@ -163,34 +169,43 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         <CalendarWeekdays week={weeks[0]} />
         {weeks.map((week) => (
           <div key={week[0]} className="grid grid-cols-7 not-last:border-b">
-            {week.map((date) => {
-              const dayEntries = entriesByDate.get(date) ?? [];
-              return (
-                <CalendarDay
-                  key={date}
-                  date={date}
-                  totals={dayEntries.length ? calcTotals(dayEntries) : null}
-                  status={dayEntries.length ? getDayStatus(dayEntries) : undefined}
-                  variant="cell"
-                  today={date === today}
-                  inMonth={date.startsWith(monthKey)}
-                  inPeriod={!monthly && inPeriod(date, period)}
-                  className="min-h-24 p-2"
-                  onSelect={selectDate}
-                />
-              );
-            })}
+            {week.map((date) => (
+              <CalendarDay
+                key={date}
+                date={date}
+                {...getDaySummary(entriesByDate.get(date) ?? [])}
+                variant="cell"
+                today={date === today}
+                inMonth={date.startsWith(monthKey)}
+                inPeriod={!monthly && inPeriod(date, period)}
+                className="min-h-24 p-2"
+                onSelect={selectDate}
+              />
+            ))}
           </div>
         ))}
       </div>
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        {STATUS_ORDER.map((status) => (
-          <span key={status} className="flex items-center gap-1.5">
-            <StatusDot status={status} />
-            {t(`legend.${status}`)}
-          </span>
-        ))}
+        {STATUS_ORDER.map((status) => {
+          const label = t(`legend.${status}`);
+          return (
+            <Popover key={status}>
+              <PopoverTrigger
+                openOnHover
+                aria-label={label}
+                className="inline-flex min-h-8 cursor-help items-center gap-1.5 rounded-sm px-1 text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <StatusDot status={status} />
+                {label}
+              </PopoverTrigger>
+              <PopoverContent side="top" initialFocus={false} className="w-56 gap-1 text-xs">
+                <PopoverTitle>{label}</PopoverTitle>
+                <PopoverDescription>{t(`legendDescription.${status}`)}</PopoverDescription>
+              </PopoverContent>
+            </Popover>
+          );
+        })}
       </div>
 
       <Card>
@@ -253,10 +268,15 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
             <p className="text-xs text-muted-foreground">
               {!periodEntries.length
                 ? t('noEntries')
+                : !loggedPeriodEntries.length
+                  ? t('noLoggedEntries')
                 : unbilledCount
                   ? t('notReported', { count: unbilledCount })
                   : t('everythingReported')}
             </p>
+            {periodDraftCount > 0 && (
+              <p className="text-xs text-muted-foreground">{t('draftCount', { count: periodDraftCount })}</p>
+            )}
             {unbilledCount > 0 && (
               <Link
                 href={`/reports/new?from=${period.from}&to=${period.to}`}
@@ -284,6 +304,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         <DayEditor
           key={selectedDate}
           date={selectedDate}
+          today={today}
           entries={entriesByDate.get(selectedDate) ?? []}
           settings={settings}
           onClose={() => setSelectedDate(null)}
