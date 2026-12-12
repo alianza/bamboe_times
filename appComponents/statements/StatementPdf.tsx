@@ -1,12 +1,7 @@
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import {
-  calcEntryEarnings,
-  formatCents,
-  formatDateKey,
-  formatEntryHours,
-  formatHours,
-  formatPeriod,
-} from '@/lib/commonUtils';
+import type { useTranslations } from 'next-intl';
+import { calcEntryEarnings } from '@/lib/commonUtils';
+import type { Formatters } from '@/lib/formatters';
 import { ENTRY_TYPES } from '@/models/constants/entryTypes';
 import type { EntryData, SettingsData, StatementData } from '@/lib/types';
 
@@ -33,19 +28,28 @@ const styles = StyleSheet.create({
   },
 });
 
-type StatementPdfProps = { statement: StatementData; entries: EntryData[]; settings: SettingsData };
+type PdfTranslations = ReturnType<typeof useTranslations<'Statements.pdf'>>;
 
-function EntryRows({ entries }: { entries: EntryData[] }) {
+type StatementPdfProps = {
+  statement: StatementData;
+  entries: EntryData[];
+  settings: SettingsData;
+  /** Translations & formatters are passed in, as the PDF is rendered outside the NextIntlClientProvider */
+  t: PdfTranslations;
+  f: Formatters;
+};
+
+function EntryRows({ entries, t, f }: { entries: EntryData[]; t: PdfTranslations; f: Formatters }) {
   return entries.map((entry) => (
     <View key={entry.id} style={styles.row} wrap={false}>
-      <Text style={styles.colDate}>{formatDateKey(entry.date)}</Text>
+      <Text style={styles.colDate}>{f.dateKey(entry.date)}</Text>
       <Text style={styles.colDetails}>
         {entry.type === ENTRY_TYPES.hours
-          ? `${formatEntryHours(entry)} × ${formatCents(entry.hourlyRateCents ?? 0)}`
-          : `${entry.description || 'Treatment'} (${formatCents(entry.amountCents ?? 0)} × ${entry.cutPercent}%)`}
+          ? `${f.entryHours(entry)} × ${f.cents(entry.hourlyRateCents ?? 0)}`
+          : `${entry.description || t('treatment')} (${f.cents(entry.amountCents ?? 0)} × ${entry.cutPercent}%)`}
         {entry.note ? `\n${entry.note}` : ''}
       </Text>
-      <Text style={styles.colAmount}>{formatCents(calcEntryEarnings(entry))}</Text>
+      <Text style={styles.colAmount}>{f.cents(calcEntryEarnings(entry))}</Text>
     </View>
   ));
 }
@@ -53,64 +57,69 @@ function EntryRows({ entries }: { entries: EntryData[] }) {
 /**
  * Printable PDF version of a statement
  */
-function StatementPdf({ statement, entries, settings }: StatementPdfProps) {
+function StatementPdf({ statement, entries, settings, t, f }: StatementPdfProps) {
   const { totals } = statement;
   const hourEntries = entries.filter(({ type }) => type === ENTRY_TYPES.hours);
   const treatmentEntries = entries.filter(({ type }) => type === ENTRY_TYPES.treatment);
 
   return (
-    <Document title={`Work report ${statement.periodStart} - ${statement.periodEnd}`} author={settings.displayName}>
+    <Document
+      title={t('documentTitle', { from: statement.periodStart, to: statement.periodEnd })}
+      author={settings.displayName}
+    >
       <Page size="A4" style={styles.page}>
-        <Text style={styles.title}>Work report</Text>
+        <Text style={styles.title}>{t('title')}</Text>
         {settings.displayName && <Text>{settings.displayName}</Text>}
-        {settings.employerName && <Text style={styles.muted}>For: {settings.employerName}</Text>}
-        <Text style={styles.muted}>Period: {formatPeriod(statement.periodStart, statement.periodEnd)}</Text>
+        {settings.employerName && <Text style={styles.muted}>{t('for', { name: settings.employerName })}</Text>}
+        <Text style={styles.muted}>
+          {t('period', { period: f.period(statement.periodStart, statement.periodEnd) })}
+        </Text>
 
         {hourEntries.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Hours</Text>
+            <Text style={styles.sectionTitle}>{t('hours')}</Text>
             <View style={styles.headerRow}>
-              <Text style={[styles.colDate, styles.bold]}>Date</Text>
-              <Text style={[styles.colDetails, styles.bold]}>Hours × rate</Text>
-              <Text style={[styles.colAmount, styles.bold]}>Amount</Text>
+              <Text style={[styles.colDate, styles.bold]}>{t('date')}</Text>
+              <Text style={[styles.colDetails, styles.bold]}>{t('hoursTimesRate')}</Text>
+              <Text style={[styles.colAmount, styles.bold]}>{t('amount')}</Text>
             </View>
-            <EntryRows entries={hourEntries} />
+            <EntryRows entries={hourEntries} t={t} f={f} />
             <View style={styles.totalRow}>
-              <Text style={[styles.colDate, styles.bold]}>Subtotal</Text>
-              <Text style={styles.colDetails}>{formatHours(totals.totalHours)}</Text>
-              <Text style={[styles.colAmount, styles.bold]}>{formatCents(totals.hoursPayCents)}</Text>
+              <Text style={[styles.colDate, styles.bold]}>{t('subtotal')}</Text>
+              <Text style={styles.colDetails}>{f.hours(totals.totalHours)}</Text>
+              <Text style={[styles.colAmount, styles.bold]}>{f.cents(totals.hoursPayCents)}</Text>
             </View>
           </View>
         )}
 
         {treatmentEntries.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Treatments</Text>
+            <Text style={styles.sectionTitle}>{t('treatments')}</Text>
             <View style={styles.headerRow}>
-              <Text style={[styles.colDate, styles.bold]}>Date</Text>
-              <Text style={[styles.colDetails, styles.bold]}>Treatment (amount × cut)</Text>
-              <Text style={[styles.colAmount, styles.bold]}>Amount</Text>
+              <Text style={[styles.colDate, styles.bold]}>{t('date')}</Text>
+              <Text style={[styles.colDetails, styles.bold]}>{t('treatmentAmountCut')}</Text>
+              <Text style={[styles.colAmount, styles.bold]}>{t('amount')}</Text>
             </View>
-            <EntryRows entries={treatmentEntries} />
+            <EntryRows entries={treatmentEntries} t={t} f={f} />
             <View style={styles.totalRow}>
-              <Text style={[styles.colDate, styles.bold]}>Subtotal</Text>
+              <Text style={[styles.colDate, styles.bold]}>{t('subtotal')}</Text>
               <Text style={styles.colDetails}>
-                {totals.treatmentCount} treatments, {formatCents(totals.treatmentGrossCents)} gross
+                {t('treatmentsSubtotal', { count: totals.treatmentCount, gross: f.cents(totals.treatmentGrossCents) })}
               </Text>
-              <Text style={[styles.colAmount, styles.bold]}>{formatCents(totals.treatmentEarningsCents)}</Text>
+              <Text style={[styles.colAmount, styles.bold]}>{f.cents(totals.treatmentEarningsCents)}</Text>
             </View>
           </View>
         )}
 
         <View style={styles.grandTotal}>
-          <Text style={[styles.colDate, styles.bold]}>Total</Text>
+          <Text style={[styles.colDate, styles.bold]}>{t('total')}</Text>
           <Text style={styles.colDetails} />
-          <Text style={[styles.colAmount, styles.bold]}>{formatCents(totals.totalCents)}</Text>
+          <Text style={[styles.colAmount, styles.bold]}>{f.cents(totals.totalCents)}</Text>
         </View>
 
         {statement.note && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Note</Text>
+            <Text style={styles.sectionTitle}>{t('note')}</Text>
             <Text>{statement.note}</Text>
           </View>
         )}

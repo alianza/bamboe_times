@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { ClockIcon, PlusIcon, ScissorsIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,12 +15,11 @@ import {
   calcEntryEarnings,
   calcShiftHours,
   centsToInput,
-  formatCents,
-  formatHours,
   parseDecimal,
   parseEuroToCents,
   parseHours,
 } from '@/lib/commonUtils';
+import { useFormatters } from '@/lib/formatters';
 import { ENTRY_TYPES, HOURS_MODES } from '@/models/constants/entryTypes';
 import type { DateKey, EntryData, EntryType, SettingsData } from '@/lib/types';
 
@@ -36,12 +36,14 @@ type EntryFormProps = {
 };
 
 function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFormProps) {
+  const t = useTranslations('Calendar.entryForm');
+  const f = useFormatters();
   const [state, formAction, isPending] = useActionState(saveEntry, null);
   useActionToast(state, onSaved);
 
   const [type, setType] = useState<EntryType>(entry?.type ?? ENTRY_TYPES.hours);
   const [hoursMode, setHoursMode] = useState<HoursMode>(entry?.startTime ? HOURS_MODES.times : HOURS_MODES.duration);
-  const initialDuration = entry?.hours == null ? '' : formatHours(entry.hours);
+  const initialDuration = entry?.hours == null ? '' : f.number(entry.hours);
   const [duration, setDuration] = useState(initialDuration);
   const [startTime, setStartTime] = useState(entry?.startTime ?? '');
   const [endTime, setEndTime] = useState(entry?.endTime ?? '');
@@ -58,9 +60,8 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
   const canConfirm = entry?.status === 'planned' && today !== null && date <= today;
   const willConfirm = canConfirm && confirmDraft;
   const endRequired = !isDraft || willConfirm;
-  const endTimeUnknown = type === ENTRY_TYPES.hours && hoursMode === HOURS_MODES.times && !endTime;
-  const saveLabel = entry ? 'Save' : 'Add';
-  const submitLabel = willConfirm ? 'Confirm entry' : isDraft ? `${saveLabel} draft` : saveLabel;
+  const saveLabel = entry ? t('save') : t('add');
+  const submitLabel = willConfirm ? t('confirmEntry') : isDraft ? t(entry ? 'saveDraft' : 'addDraft') : saveLabel;
 
   const shiftHours =
     startTime && endTime ? calcShiftHours(startTime, endTime, breakMinutes ? Number(breakMinutes) : 0) : null;
@@ -96,10 +97,10 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
       <Tabs value={type} onValueChange={(value) => setType(value as EntryType)}>
         <TabsList className="w-full">
           <TabsTrigger value={ENTRY_TYPES.hours}>
-            <ClockIcon /> Hours
+            <ClockIcon /> {t('hours')}
           </TabsTrigger>
           <TabsTrigger value={ENTRY_TYPES.treatment}>
-            <ScissorsIcon /> Treatment
+            <ScissorsIcon /> {t('treatment')}
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -109,27 +110,29 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
           <input type="hidden" name="hoursMode" value={hoursMode} />
           <Tabs value={hoursMode} onValueChange={(value) => setHoursMode(value as HoursMode)}>
             <TabsList variant="line">
-              <TabsTrigger value={HOURS_MODES.duration}>Duration</TabsTrigger>
-              <TabsTrigger value={HOURS_MODES.times}>Start–end</TabsTrigger>
+              <TabsTrigger value={HOURS_MODES.duration}>{t('duration')}</TabsTrigger>
+              <TabsTrigger value={HOURS_MODES.times}>{t('startEnd')}</TabsTrigger>
             </TabsList>
           </Tabs>
 
           {hoursMode === HOURS_MODES.duration ? (
-            <FormField id="hours" label="Duration" hint="E.g. 6 hours and 30 minutes or 6:30" required>
-              <input type="hidden" name="hours" value={unchangedDuration ? String(entry.hours) : duration} />
-              <Input
-                id="hours"
-                type="text"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                autoComplete="off"
-                autoFocus
-                required
-              />
-            </FormField>
+            <>
+              <input type="hidden" name="hours" value={unchangedDuration ? String(entry?.hours) : duration} />
+              <FormField id="hours" label={t('duration')} hint={t('hoursHint')} required>
+                <Input
+                  id="hours"
+                  type="text"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  autoComplete="off"
+                  autoFocus
+                  required
+                />
+              </FormField>
+            </>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              <FormField id="startTime" label="Start" required>
+              <FormField id="startTime" label={t('start')} required>
                 <Input
                   id="startTime"
                   name="startTime"
@@ -140,7 +143,7 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
                   required
                 />
               </FormField>
-              <FormField id="endTime" label={endRequired ? 'End' : 'End (optional)'} required={endRequired}>
+              <FormField id="endTime" label={endRequired ? t('end') : t('endOptional')} required={endRequired}>
                 <Input
                   id="endTime"
                   name="endTime"
@@ -151,7 +154,7 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
                 />
               </FormField>
               {showBreak ? (
-                <FormField id="breakMinutes" label="Break (minutes)" className="col-span-2">
+                <FormField id="breakMinutes" label={t('breakMinutes')} className="col-span-2">
                   <div className="flex gap-2">
                     <Input
                       id="breakMinutes"
@@ -164,7 +167,13 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
                       placeholder="30"
                       autoFocus={breakAdded}
                     />
-                    <Button type="button" variant="ghost" size="icon" onClick={removeBreak} aria-label="Remove break">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={removeBreak}
+                      aria-label={t('removeBreak')}
+                    >
                       <XIcon />
                     </Button>
                   </div>
@@ -177,24 +186,24 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
                   className="col-span-2 justify-self-start"
                   onClick={addBreak}
                 >
-                  <PlusIcon /> Add break
+                  <PlusIcon /> {t('addBreak')}
                 </Button>
               )}
               <p className="col-span-2 -mt-1 text-xs text-muted-foreground">
-                {isDraft && !endTime
-                  ? willConfirm
-                    ? 'Enter the actual end time to confirm this shift.'
-                    : 'Leave the end time blank if it is not known yet.'
-                  : shiftHours != null
-                    ? `${formatHours(shiftHours)}${endTime <= startTime ? ', ends the next day' : ''}`
+                {shiftHours != null
+                  ? startTime && endTime && endTime <= startTime
+                    ? t('shiftDurationNextDay', { duration: f.shiftDuration(shiftHours) })
+                    : f.shiftDuration(shiftHours)
+                  : startTime && !endTime && isDraft
+                    ? t('endTimeUnknownHint')
                     : startTime && endTime
-                      ? 'The break is longer than the time worked'
-                      : 'An end before the start means the next day'}
+                      ? t('breakTooLong')
+                      : t('endBeforeStartHint')}
               </p>
             </div>
           )}
 
-          <FormField id="hourlyRate" label="Hourly rate (€)" required>
+          <FormField id="hourlyRate" label={t('hourlyRate')} required>
             <Input
               id="hourlyRate"
               name="hourlyRate"
@@ -208,17 +217,17 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
         </>
       ) : (
         <>
-          <FormField id="description" label="Description" hint="E.g. the dog's name or the treatment">
+          <FormField id="description" label={t('description')} hint={t('descriptionHint')}>
             <Input
               id="description"
               name="description"
               type="text"
               defaultValue={entry?.description ?? ''}
-              placeholder="Bamboe – full trim"
+              placeholder={t('descriptionPlaceholder')}
             />
           </FormField>
           <div className="grid grid-cols-2 gap-3">
-            <FormField id="amount" label="Amount (€)" hint="What the customer paid" required>
+            <FormField id="amount" label={t('amount')} hint={t('amountHint')} required>
               <Input
                 id="amount"
                 name="amount"
@@ -230,7 +239,7 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
                 required
               />
             </FormField>
-            <FormField id="cutPercent" label="Your cut (%)" required>
+            <FormField id="cutPercent" label={t('cutPercent')} required>
               <Input
                 id="cutPercent"
                 name="cutPercent"
@@ -247,7 +256,7 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
         </>
       )}
 
-      <FormField id="note" label="Note (optional)">
+      <FormField id="note" label={t('note')}>
         <Textarea id="note" name="note" rows={2} defaultValue={entry?.note ?? ''} />
       </FormField>
 
@@ -262,31 +271,23 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
                 onChange={(event) => setConfirmDraft(event.target.checked)}
                 className="size-4 accent-primary"
               />
-              Mark as worked
+              {t('markAsWorked')}
             </label>
           )}
-          <p className="text-muted-foreground">
-            {canConfirm
-              ? 'Adjust the details if needed, then confirm to include this entry in totals and reports.'
-              : 'Draft entries stay out of totals and reports. You can confirm this entry on its scheduled day or later.'}
-          </p>
+          <p className="text-muted-foreground">{canConfirm ? t('confirmDraftHint') : t('draftHint')}</p>
         </div>
       )}
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {isDraft && endTimeUnknown ? (
-            'Earnings TBD'
-          ) : (
-            <>
-              {isDraft && !willConfirm ? 'Est.' : 'Earns'}{' '}
-              <span className="font-semibold text-foreground">{formatCents(preview)}</span>
-            </>
-          )}
+          {t.rich('earns', {
+            amount: f.cents(preview),
+            b: (chunks) => <span className="font-semibold text-foreground">{chunks}</span>,
+          })}
         </p>
         <div className="flex gap-2">
           <Button type="button" variant="ghost" onClick={onCancel} disabled={isPending}>
-            Cancel
+            {t('cancel')}
           </Button>
           <SubmitButton pending={isPending}>{submitLabel}</SubmitButton>
         </div>

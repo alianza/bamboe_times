@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -30,8 +31,9 @@ function CardSkeleton({ lines = 3 }: { lines?: number }) {
 }
 
 export function CalendarSkeleton() {
+  const t = useTranslations('UI.loading');
   return (
-    <Busy label="Loading calendar">
+    <Busy label={t('calendar')}>
       <div className="flex items-center gap-2">
         <Skeleton className="mr-auto h-7 w-40" />
         <Skeleton className="size-7" />
@@ -68,8 +70,9 @@ export function CalendarSkeleton() {
 }
 
 export function FormSkeleton({ fields = 4 }: { fields?: number }) {
+  const t = useTranslations('UI.loading');
   return (
-    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading form">
+    <div className="flex flex-col gap-4" aria-busy="true" aria-label={t('form')}>
       <div className="grid gap-4 sm:grid-cols-2">
         {range(fields).map((field) => (
           <div key={field} className="flex flex-col gap-2">
@@ -84,8 +87,9 @@ export function FormSkeleton({ fields = 4 }: { fields?: number }) {
 }
 
 export function StatementsSkeleton() {
+  const t = useTranslations('UI.loading');
   return (
-    <Busy label="Loading reports">
+    <Busy label={t('reports')}>
       <div className="grid grid-cols-2 gap-3">
         <Skeleton className="h-22 rounded-xl" />
         <Skeleton className="h-22 rounded-xl" />
@@ -109,8 +113,9 @@ export function StatementsSkeleton() {
 }
 
 export function StatementSkeleton() {
+  const t = useTranslations('UI.loading');
   return (
-    <Busy label="Loading report">
+    <Busy label={t('report')}>
       <CardSkeleton lines={4} />
       <CardSkeleton lines={5} />
       <CardSkeleton lines={2} />
@@ -119,8 +124,9 @@ export function StatementSkeleton() {
 }
 
 export function NewReportSkeleton() {
+  const t = useTranslations('UI.loading');
   return (
-    <Busy label="Loading report period">
+    <Busy label={t('reportPeriod')}>
       <CardSkeleton lines={2} />
       <CardSkeleton lines={4} />
     </Busy>

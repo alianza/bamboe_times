@@ -2,7 +2,14 @@
 
 import { isValidObjectId, type ClientSession, type Types } from 'mongoose';
 import dbConnect from '../dbConnect';
-import { getErrorMessage, requireAuth, updateUserData, type AuthQuery } from '../serverUtils';
+import {
+  AppError,
+  getActionTranslations,
+  getErrorMessage,
+  requireAuth,
+  updateUserData,
+  type AuthQuery,
+} from '../serverUtils';
 import {
   calcShiftHours,
   isDateKey,
@@ -29,9 +36,7 @@ async function getEditableStatement(statementId: Types.ObjectId | null, authQuer
   const statement = await Statement.findOne({ _id: statementId, ...authQuery }).session(session);
   if (!statement) return null;
   if (statement.status !== STATEMENT_STATUSES.draft) {
-    throw new Error(
-      `This entry is part of a statement that is already ${statement.status}. Revert the statement to draft to edit it.`,
-    );
+    throw new AppError('entryLocked', { status: statement.status });
   }
   return statement;
 }
@@ -42,37 +47,35 @@ async function getEditableStatement(statementId: Types.ObjectId | null, authQuer
 function parseShift(formData: FormData, isDraft: boolean) {
   const startTime = formData.get('startTime')?.toString() ?? '';
   const endTime = formData.get('endTime')?.toString() || null;
-  if (!TIME_REGEX.test(startTime)) throw new Error('Please enter a valid start time, e.g. 09:00');
-  if (endTime === null ? !isDraft : !TIME_REGEX.test(endTime)) {
-    throw new Error('Please enter a valid end time, e.g. 13:30');
-  }
+  if (!TIME_REGEX.test(startTime)) throw new AppError('shiftTimesInvalid');
+  if (endTime === null ? !isDraft : !TIME_REGEX.test(endTime)) throw new AppError('shiftTimesInvalid');
 
   const breakInput = formData.get('breakMinutes')?.toString().trim();
   const breakMinutes = breakInput ? Number(breakInput) : 0;
-  if (!Number.isInteger(breakMinutes) || breakMinutes < 0) throw new Error('Please enter the break in whole minutes');
+  if (!Number.isInteger(breakMinutes) || breakMinutes < 0) throw new AppError('breakInvalid');
 
   const hours = endTime === null ? null : calcShiftHours(startTime, endTime, breakMinutes);
-  if (endTime !== null && hours == null) throw new Error('The break is longer than the time worked');
+  if (endTime !== null && hours == null) throw new AppError('breakTooLong');
   return { hours, startTime, endTime, breakMinutes: breakMinutes || null };
 }
 
 function parseEntryFields(formData: FormData, type: EntryType, isDraft: boolean) {
   if (type === ENTRY_TYPES.hours) {
     const hourlyRateCents = parseEuroToCents(formData.get('hourlyRate'));
-    if (hourlyRateCents == null) throw new Error('Please enter a valid hourly rate, e.g. 15,50');
+    if (hourlyRateCents == null) throw new AppError('hourlyRateInvalid');
     if (formData.get('hoursMode') === HOURS_MODES.times) {
       return { ...parseShift(formData, isDraft), hourlyRateCents };
     }
 
     const hours = parseHours(formData.get('hours'));
-    if (hours == null || hours <= 0) throw new Error('Please enter a duration, e.g. 6 hours and 30 minutes or 6:30');
+    if (hours == null || hours <= 0) throw new AppError('hoursInvalid');
     return { hours, startTime: null, endTime: null, breakMinutes: null, hourlyRateCents };
   }
 
   const amountCents = parseEuroToCents(formData.get('amount'));
-  if (amountCents == null) throw new Error('Please enter a valid amount, e.g. 45 or 45,50');
+  if (amountCents == null) throw new AppError('amountInvalid');
   const cutPercent = parseDecimal(formData.get('cutPercent'));
-  if (cutPercent == null) throw new Error('Please enter a valid cut percentage, e.g. 50');
+  if (cutPercent == null) throw new AppError('cutInvalid');
   const description = formData.get('description')?.toString().trim() || null;
   return { amountCents, cutPercent, description };
 }
@@ -92,8 +95,8 @@ export async function saveEntry(
     const date = formData.get('date');
     const note = formData.get('note')?.toString().trim() || null;
 
-    if (!ENTRY_TYPES_ENUM.includes(type)) throw new Error('Invalid entry type');
-    if (!isDateKey(date)) throw new Error('Invalid date');
+    if (!ENTRY_TYPES_ENUM.includes(type)) throw new AppError('entryTypeInvalid');
+    if (!isDateKey(date)) throw new AppError('dateInvalid');
 
     const timeZone = formData.get('timeZone');
     if (timeZone !== null && (typeof timeZone !== 'string' || !timeZone)) throw new Error('Invalid time zone');
@@ -101,8 +104,7 @@ export async function saveEntry(
     const today = timeZone === null ? toDateKey(now) : toDateKeyInTimeZone(now, timeZone);
     const isFuture = date > today;
     const confirmDraft = id !== null && formData.get('confirmDraft') === 'on';
-    if (confirmDraft && isFuture) throw new Error('You can confirm a draft on its scheduled day or later');
-
+    if (confirmDraft && isFuture) throw new AppError('draftConfirmFuture');
     const getFields = (isDraft: boolean) => ({
       type,
       date,
@@ -113,11 +115,11 @@ export async function saveEntry(
     let data: EntryData;
 
     if (id) {
-      if (!isValidObjectId(id)) throw new Error('Entry not found');
+      if (!isValidObjectId(id)) throw new AppError('entryNotFound');
       const { connection } = await dbConnect();
       data = await connection.transaction(async (session) => {
         const entry = await Entry.findOne({ _id: id, ...authQuery }).session(session);
-        if (!entry) throw new Error('Entry not found');
+        if (!entry) throw new AppError('entryNotFound');
         const statement = await getEditableStatement(entry.statementId, authQuery, session);
         // Existing logged entries stay logged when their date is unchanged.
         const isDraft = entry.isDraft ? !confirmDraft : date !== entry.date && isFuture;
@@ -134,15 +136,22 @@ export async function saveEntry(
     }
 
     updateUserData(authQuery.userId, 'entries', 'statements');
-    const savedMessage = id ? 'Entry updated' : 'Entry added';
+    const t = await getActionTranslations('Actions');
     return {
       success: true,
       data,
-      message: data.status === 'planned' ? 'Draft saved' : confirmDraft ? 'Entry confirmed' : savedMessage,
+      message:
+        data.status === 'planned'
+          ? t('entryDraftSaved')
+          : confirmDraft
+            ? t('entryConfirmed')
+            : id
+              ? t('entryUpdated')
+              : t('entryAdded'),
     };
   } catch (error) {
     console.error(error);
-    return { success: false, error: getErrorMessage(error) };
+    return { success: false, error: await getErrorMessage(error) };
   }
 }
 
@@ -153,11 +162,11 @@ export async function deleteEntry(id: string): Promise<ActionResult> {
   const { authQuery } = await requireAuth();
 
   try {
-    if (!isValidObjectId(id)) throw new Error('Entry not found');
+    if (!isValidObjectId(id)) throw new AppError('entryNotFound');
     const { connection } = await dbConnect();
     await connection.transaction(async (session) => {
       const entry = await Entry.findOne({ _id: id, ...authQuery }).session(session);
-      if (!entry) throw new Error('Entry not found');
+      if (!entry) throw new AppError('entryNotFound');
 
       const statement = await getEditableStatement(entry.statementId, authQuery, session);
       await entry.deleteOne({ session });
@@ -165,9 +174,10 @@ export async function deleteEntry(id: string): Promise<ActionResult> {
     });
 
     updateUserData(authQuery.userId, 'entries', 'statements');
-    return { success: true, message: 'Entry deleted' };
+    const t = await getActionTranslations('Actions');
+    return { success: true, message: t('entryDeleted') };
   } catch (error) {
     console.error(error);
-    return { success: false, error: getErrorMessage(error) };
+    return { success: false, error: await getErrorMessage(error) };
   }
 }

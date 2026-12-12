@@ -2,13 +2,6 @@ export const STATEMENT_STATUSES = { draft: 'draft', sent: 'sent', paid: 'paid' }
 
 export const STATEMENT_STATUSES_ENUM = Object.values(STATEMENT_STATUSES);
 
-export const STATEMENT_STATUS_LABELS = {
-  unbilled: 'Not reported',
-  draft: 'Draft',
-  sent: 'Sent',
-  paid: 'Paid',
-} as const;
-
 /** Allowed status transitions: forward to progress, backward to revert */
 export const STATEMENT_TRANSITIONS = {
   draft: ['sent'],

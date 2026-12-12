@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { CopyIcon, FileDownIcon, Loader2Icon, MessageCircleIcon, Share2Icon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { setStatementStatus } from '@/lib/actions/statements';
 import { buildReportText, buildWhatsAppUrl } from '@/lib/commonUtils';
+import { useFormatters } from '@/lib/formatters';
 import { STATEMENT_STATUSES } from '@/models/constants/statementStatuses';
 import type { EntryData, SettingsData, StatementData } from '@/lib/types';
 
@@ -22,6 +24,10 @@ const canShareFiles = () =>
 function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const isDraft = statement.status === STATEMENT_STATUSES.draft;
+  const t = useTranslations('Statements.share');
+  const tReport = useTranslations('ReportText');
+  const tPdf = useTranslations('Statements.pdf');
+  const f = useFormatters();
 
   const text = buildReportText({
     settings,
@@ -29,16 +35,18 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
     periodEnd: statement.periodEnd,
     entries,
     totals: statement.totals,
+    t: tReport,
+    f,
   });
-  const fileName = `work-report-${statement.periodStart}-${statement.periodEnd}.pdf`;
+  const fileName = t('fileName', { from: statement.periodStart, to: statement.periodEnd });
 
   /** After sharing a draft, offer to mark it as sent */
   const offerMarkAsSent = () => {
     if (!isDraft) return;
-    toast('Did you send the report?', {
+    toast(t('didYouSend'), {
       duration: 15000,
       action: {
-        label: 'Mark as sent',
+        label: t('markAsSent'),
         onClick: async () => {
           const result = await setStatementStatus(statement.id, STATEMENT_STATUSES.sent);
           if (result.success) toast.success(result.message);
@@ -51,10 +59,10 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
   const copyText = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success('Report copied');
+      toast.success(t('copied'));
       offerMarkAsSent();
     } catch {
-      toast.error('Could not copy the report');
+      toast.error(t('copyFailed'));
     }
   };
 
@@ -63,7 +71,7 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
       await navigator.share({ text });
       offerMarkAsSent();
     } catch (error) {
-      if ((error as Error).name !== 'AbortError') toast.error('Could not share the report');
+      if ((error as Error).name !== 'AbortError') toast.error(t('shareFailed'));
     }
   };
 
@@ -72,7 +80,8 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
       import('@react-pdf/renderer'),
       import('./StatementPdf'),
     ]);
-    return pdf(<StatementPdf statement={statement} entries={entries} settings={settings} />).toBlob();
+    // Rendered outside the React tree (no NextIntlClientProvider), so pass the translations along
+    return pdf(<StatementPdf statement={statement} entries={entries} settings={settings} t={tPdf} f={f} />).toBlob();
   };
 
   const withPdf = async (handle: (blob: Blob) => Promise<void>) => {
@@ -82,7 +91,7 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
     } catch (error) {
       if ((error as Error).name === 'AbortError') return;
       console.error(error);
-      toast.error('Could not create the PDF');
+      toast.error(t('pdfFailed'));
     } finally {
       setIsGeneratingPdf(false);
     }
@@ -102,7 +111,7 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
   const sharePdf = () =>
     withPdf(async (blob) => {
       const file = new File([blob], fileName, { type: 'application/pdf' });
-      await navigator.share({ files: [file], title: 'Work report' });
+      await navigator.share({ files: [file], title: t('pdfTitle') });
       offerMarkAsSent();
     });
 
@@ -129,15 +138,15 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
       </Button>
       {canSharePdf && (
         <Button variant="outline" onClick={sharePdf} disabled={isGeneratingPdf}>
-          <Share2Icon /> Share PDF
+          <Share2Icon /> {t('sharePdf')}
         </Button>
       )}
       <Button variant="outline" onClick={copyText}>
-        <CopyIcon /> Copy text
+        <CopyIcon /> {t('copyText')}
       </Button>
       {canShare && (
         <Button variant="outline" onClick={shareText}>
-          <Share2Icon /> Share
+          <Share2Icon /> {t('share')}
         </Button>
       )}
     </div>

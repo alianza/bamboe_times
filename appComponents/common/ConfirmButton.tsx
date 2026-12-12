@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Loader2Icon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -31,12 +32,13 @@ type ConfirmButtonProps = Omit<React.ComponentProps<typeof Button>, 'onClick'> &
 function ConfirmButton({
   title,
   description,
-  confirmLabel = 'Confirm',
+  confirmLabel,
   destructive,
   action,
   children,
   ...buttonProps
 }: ConfirmButtonProps) {
+  const t = useTranslations('UI');
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -60,10 +62,10 @@ function ConfirmButton({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>{t('cancel')}</AlertDialogCancel>
           <Button variant={destructive ? 'destructive' : 'default'} onClick={handleConfirm} disabled={isPending}>
             {isPending && <Loader2Icon className="animate-spin" />}
-            {confirmLabel}
+            {confirmLabel ?? t('confirm')}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

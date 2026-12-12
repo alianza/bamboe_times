@@ -1,17 +1,17 @@
 'use client';
 
 import { Suspense } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { CalendarDaysIcon, FilePlus2Icon, FileTextIcon, SettingsIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PendingIcon } from '@/appComponents/common/LinkPending';
+import { Link, usePathname } from '@/i18n/navigation';
 
 export const NAV_ITEMS = [
-  { href: '/calendar', label: 'Calendar', Icon: CalendarDaysIcon },
-  { href: '/reports/new', label: 'New report', Icon: FilePlus2Icon },
-  { href: '/statements', label: 'Reports', Icon: FileTextIcon },
-  { href: '/settings', label: 'Settings', Icon: SettingsIcon },
+  { href: '/calendar', label: 'calendar', Icon: CalendarDaysIcon },
+  { href: '/reports/new', label: 'newReport', Icon: FilePlus2Icon },
+  { href: '/statements', label: 'reports', Icon: FileTextIcon },
+  { href: '/settings', label: 'settings', Icon: SettingsIcon },
 ] as const;
 
 function isActive(pathname: string | null, href: string) {
@@ -26,6 +26,8 @@ function ActiveNavLinks({ variant }: { variant: Variant }) {
 }
 
 function NavLinksView({ variant, pathname }: { variant: Variant; pathname: string | null }) {
+  const t = useTranslations('Nav');
+
   if (variant === 'header') {
     return (
       <nav className="hidden items-center gap-1 md:flex">
@@ -41,7 +43,7 @@ function NavLinksView({ variant, pathname }: { variant: Variant; pathname: strin
             <PendingIcon className="size-4">
               <Icon className="size-4" />
             </PendingIcon>
-            {label}
+            {t(label)}
           </Link>
         ))}
       </nav>
@@ -62,7 +64,7 @@ function NavLinksView({ variant, pathname }: { variant: Variant; pathname: strin
           <PendingIcon className="size-5">
             <Icon className="size-5" />
           </PendingIcon>
-          {label}
+          {t(label)}
         </Link>
       ))}
     </nav>

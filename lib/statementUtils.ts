@@ -1,6 +1,7 @@
 import 'server-only';
 import type { ClientSession, HydratedDocument } from 'mongoose';
 import { calcTotals } from './commonUtils';
+import { AppError } from './serverUtils';
 import Entry from '@/models/Entry';
 import type { IStatement } from '@/models/Statement';
 
@@ -12,7 +13,7 @@ export async function recalcStatement(statement: HydratedDocument<IStatement>, s
   const entries = await Entry.find({ userId: statement.userId, statementId: statement._id }).session(session).lean();
 
   if (!entries.length) {
-    if (statement.isNew) throw new Error('There are no unreported entries in this period');
+    if (statement.isNew) throw new AppError('noUnreportedEntries');
     await statement.deleteOne({ session });
     return;
   }

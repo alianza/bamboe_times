@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { TriangleAlertIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Link } from '@/i18n/navigation';
 import StatusMessage from './StatusMessage';
 
 /** Fallback UI for error.tsx files */
 function RouteError({ error, retry }: { error: unknown; retry: () => void }) {
+  const t = useTranslations('RouteError');
+
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -17,17 +20,17 @@ function RouteError({ error, retry }: { error: unknown; retry: () => void }) {
   return (
     <StatusMessage
       Icon={TriangleAlertIcon}
-      title="Something went wrong"
+      title={t('title')}
       description={
         <>
-          This page couldn&apos;t be loaded. Check your connection and try again.
-          {digest && <span className="mt-1 block text-xs">Error code: {digest}</span>}
+          {t('description')}
+          {digest && <span className="mt-1 block text-xs">{t('errorCode', { digest })}</span>}
         </>
       }
     >
-      <Button onClick={() => retry()}>Try again</Button>
+      <Button onClick={() => retry()}>{t('retry')}</Button>
       <Link href="/" className={buttonVariants({ variant: 'outline' })}>
-        Go to calendar
+        {t('goToCalendar')}
       </Link>
     </StatusMessage>
   );

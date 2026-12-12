@@ -1,20 +1,18 @@
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { SearchXIcon } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import StatusMessage from '@/appComponents/common/StatusMessage';
+import { Link } from '@/i18n/navigation';
 
 export default function NotFound() {
+  const t = useTranslations('NotFound');
   return (
-    <StatusMessage
-      Icon={SearchXIcon}
-      title="Not found"
-      description="This page or report doesn't exist (anymore). It may have been deleted."
-    >
+    <StatusMessage Icon={SearchXIcon} title={t('title')} description={t('description')}>
       <Link href="/statements" className={buttonVariants({ variant: 'outline' })}>
-        All reports
+        {t('allReports')}
       </Link>
       <Link href="/calendar" className={buttonVariants()}>
-        Go to calendar
+        {t('goToCalendar')}
       </Link>
     </StatusMessage>
   );

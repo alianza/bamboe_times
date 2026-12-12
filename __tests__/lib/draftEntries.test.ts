@@ -11,9 +11,26 @@ jest.mock('@/lib/dbConnect', () => ({
   default: async () => ({ connection: { transaction: (callback: () => unknown) => callback() } }),
 }));
 jest.mock('@/lib/serverUtils', () => ({
+  AppError: class AppError extends Error {
+    constructor(key: string) {
+      super(key);
+    }
+  },
   requireAuth: async () => ({ authQuery: { userId: 'owner' } }),
+  getActionLocale: async () => 'en',
   getCurrentUser: async () => ({ id: 'owner' }),
-  getErrorMessage: (error: Error) => error.message,
+  getErrorMessage: async (error: Error) =>
+    ({
+      shiftTimesInvalid: 'Please enter a start and end time, e.g. 09:00 and 13:30',
+      draftConfirmFuture: 'You can confirm a draft on its scheduled day or later',
+    })[error.message] ?? error.message,
+  getActionTranslations: async () => (key: string) =>
+    ({
+      entryAdded: 'Entry added',
+      entryUpdated: 'Entry updated',
+      entryDraftSaved: 'Draft saved',
+      entryConfirmed: 'Entry confirmed',
+    })[key],
   updateUserData: jest.fn(),
   USER_DATA_TAGS: { entries: jest.fn(), statements: jest.fn() },
 }));

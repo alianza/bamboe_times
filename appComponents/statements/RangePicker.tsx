@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { CalendarRangeIcon, Loader2Icon } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { cn } from '@/lib/utils';
@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useToday } from '@/hooks/use-today';
-import { formatPeriod, fromDateKey, getRangePresets, toDateKey } from '@/lib/commonUtils';
+import { useRouter } from '@/i18n/navigation';
+import { fromDateKey, getRangePresets, toDateKey } from '@/lib/commonUtils';
+import { useFormatters } from '@/lib/formatters';
 import type { DateKey, ReportInterval } from '@/lib/types';
 
 type RangePickerProps = { from?: DateKey; to?: DateKey; weekStartsOn: 0 | 1; interval: ReportInterval };
@@ -19,6 +21,9 @@ type RangePickerProps = { from?: DateKey; to?: DateKey; weekStartsOn: 0 | 1; int
  */
 function RangePicker({ from, to, weekStartsOn, interval }: RangePickerProps) {
   const router = useRouter();
+  const t = useTranslations('Reports.rangePicker');
+  const tPresets = useTranslations('RangePicker');
+  const f = useFormatters();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [range, setRange] = useState<DateRange | undefined>(
@@ -43,7 +48,7 @@ function RangePicker({ from, to, weekStartsOn, interval }: RangePickerProps) {
       <div className="flex flex-wrap gap-2">
         {presets.map((preset) => (
           <Button
-            key={preset.label}
+            key={preset.key}
             variant={preset.from === from && preset.to === to ? 'default' : 'outline'}
             size="sm"
             onClick={() => {
@@ -51,12 +56,12 @@ function RangePicker({ from, to, weekStartsOn, interval }: RangePickerProps) {
               navigate(preset.from, preset.to);
             }}
           >
-            {preset.label}
+            {tPresets(`presets.${preset.key}`)}
           </Button>
         ))}
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger render={<Button variant="outline" size="sm" />}>
-            <CalendarRangeIcon /> Custom
+            <CalendarRangeIcon /> {t('custom')}
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
             <Calendar
@@ -69,10 +74,10 @@ function RangePicker({ from, to, weekStartsOn, interval }: RangePickerProps) {
             />
             <div className="flex justify-end gap-2 border-t p-2">
               <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button size="sm" onClick={applyRange} disabled={!range?.from}>
-                Apply
+                {t('apply')}
               </Button>
             </div>
           </PopoverContent>
@@ -80,7 +85,7 @@ function RangePicker({ from, to, weekStartsOn, interval }: RangePickerProps) {
       </div>
       <p className={cn('flex items-center gap-2 text-sm', !from && 'text-muted-foreground')}>
         {isPending && <Loader2Icon className="size-4 animate-spin" />}
-        {from && to ? formatPeriod(from, to) : 'Select a period to report'}
+        {from && to ? f.period(from, to) : t('selectPeriod')}
       </p>
     </div>
   );

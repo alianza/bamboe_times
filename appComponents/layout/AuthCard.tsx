@@ -1,5 +1,6 @@
 import { DogIcon } from 'lucide-react';
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import LanguageSelect from '@/appComponents/forms/LanguageSelect';
 
 type AuthCardProps = {
   title?: string;
@@ -13,7 +14,10 @@ type AuthCardProps = {
  */
 function AuthCard({ title = 'Bamboe Times', description, footer, children }: AuthCardProps) {
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
+    <main className="relative flex flex-1 items-center justify-center p-4 pt-18">
+      <div className="absolute top-4 right-4">
+        <LanguageSelect compact />
+      </div>
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <DogIcon className="mx-auto size-10 text-primary" />

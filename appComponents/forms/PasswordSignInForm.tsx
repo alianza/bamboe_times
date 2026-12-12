@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
 import { Input } from '@/components/ui/input';
 import FormField from '@/appComponents/common/FormField';
 import FormError from '@/appComponents/common/FormError';
@@ -13,11 +14,12 @@ function PasswordSignInForm() {
   const [state, formAction, isPending] = useActionState(signInWithPassword, null);
   // Controlled, so the email is kept when the sign in fails
   const [email, setEmail] = useState('');
+  const t = useTranslations('Auth.form');
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <FormError message={state?.success === false ? state.error : null} />
-      <FormField id="email" label="Email" required>
+      <FormField id="email" label={t('email')} required>
         <Input
           id="email"
           name="email"
@@ -30,18 +32,18 @@ function PasswordSignInForm() {
       </FormField>
       <FormField
         id="password"
-        label="Password"
+        label={t('password')}
         required
         hint={
           <Link href="/forgot-password" className={authLinkClassName}>
-            Forgot password?
+            {t('forgotPassword')}
           </Link>
         }
       >
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </FormField>
       <SubmitButton pending={isPending} className="w-full">
-        Sign in
+        {t('signIn')}
       </SubmitButton>
     </form>
   );

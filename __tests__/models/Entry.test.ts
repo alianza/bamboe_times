@@ -14,6 +14,7 @@ test('refreshes the entry model in development so stale validation cannot reject
       userId: 'owner',
       date: '2026-12-10',
       type: 'hours',
+      hours: 4,
       hourlyRateCents: 1500,
       isDraft: true,
       startTime: '09:00',
@@ -23,8 +24,9 @@ test('refreshes the entry model in development so stale validation cannot reject
     expect(Entry).not.toBe(oldModel);
     expect(models.Entry).toBe(Entry);
 
+    draft.hours = 4;
     draft.isDraft = false;
-    await expect(draft.validate()).rejects.toThrow('An end time is required');
+    await expect(draft.validate()).rejects.toThrow('shiftTimesRequired');
   } finally {
     deleteModel('Entry');
     env.restore();

@@ -24,34 +24,34 @@ const EntrySchema = new Schema<IEntry>(
   {
     date: {
       type: String,
-      required: [true, 'Date is required'],
-      match: [DATE_KEY_REGEX, '"{VALUE}" is not a valid date'],
+      required: [true, 'dateRequired'],
+      match: [DATE_KEY_REGEX, 'invalidDateValue'],
     },
     type: {
       type: String,
-      enum: { values: ENTRY_TYPES_ENUM, message: '"{VALUE}" is not a valid entry type' },
-      required: [true, 'Entry type is required'],
+      enum: { values: ENTRY_TYPES_ENUM, message: 'invalidEntryTypeValue' },
+      required: [true, 'entryTypeRequired'],
     },
     hours: {
       type: Number,
-      min: [0.01, 'Hours must be more than 0'],
-      max: [24, 'You cannot work more than 24 hours in a day'],
+      min: [0.01, 'hoursMin'],
+      max: [24, 'hoursMax'],
     },
-    hourlyRateCents: { type: Number, min: [0, 'Hourly rate cannot be negative'], validate: integerValidator },
-    startTime: { type: String, match: [TIME_REGEX, '"{VALUE}" is not a valid start time'] },
-    endTime: { type: String, match: [TIME_REGEX, '"{VALUE}" is not a valid end time'] },
+    hourlyRateCents: { type: Number, min: [0, 'hourlyRateNegative'], validate: integerValidator },
+    startTime: { type: String, match: [TIME_REGEX, 'invalidStartTimeValue'] },
+    endTime: { type: String, match: [TIME_REGEX, 'invalidEndTimeValue'] },
     breakMinutes: {
       type: Number,
-      min: [0, 'Break cannot be negative'],
+      min: [0, 'breakNegative'],
       validate: {
         validator: (value: number | null) => value == null || Number.isInteger(value),
-        message: 'Break must be a whole number of minutes',
+        message: 'breakNotWhole',
       },
     },
-    description: { type: String, trim: true, maxlength: [200, 'Description is too long'] },
-    amountCents: { type: Number, min: [0, 'Amount cannot be negative'], validate: integerValidator },
-    cutPercent: { type: Number, min: [0, 'Cut must be at least 0%'], max: [100, 'Cut cannot be more than 100%'] },
-    note: { type: String, trim: true, maxlength: [500, 'Note is too long'] },
+    description: { type: String, trim: true, maxlength: [200, 'descriptionTooLong'] },
+    amountCents: { type: Number, min: [0, 'amountNegative'], validate: integerValidator },
+    cutPercent: { type: Number, min: [0, 'cutMin'], max: [100, 'cutMax'] },
+    note: { type: String, trim: true, maxlength: [500, 'noteTooLong'] },
     isDraft: { type: Boolean, default: false },
     statementId: { type: Schema.Types.ObjectId, ref: 'Statement', default: null },
     userId: { type: String, required: [true, AUTH_ERROR_MESSAGE] },
@@ -67,21 +67,18 @@ EntrySchema.pre('validate', function () {
   if (this.isDraft && this.statementId) throw new Error('An entry in a report cannot be saved as a draft');
 
   if (this.type === ENTRY_TYPES.hours) {
-    if (this.hourlyRateCents == null) throw new Error('Hourly rate is required');
-    if (this.endTime && !this.startTime) throw new Error('A start time is required with an end time');
-    if (this.startTime && !this.endTime) {
-      if (!this.isDraft) throw new Error('An end time is required');
-      this.hours = undefined;
-    } else if (this.hours == null) {
-      throw new Error('Hours are required');
+    if (this.hours == null && !(this.isDraft && this.startTime && !this.endTime)) throw new Error('hoursRequired');
+    if (this.hourlyRateCents == null) throw new Error('hourlyRateRequired');
+    if ((!this.startTime && this.endTime) || (this.startTime && !this.endTime && !this.isDraft)) {
+      throw new Error('shiftTimesRequired');
     }
     if (!this.startTime) this.startTime = this.endTime = this.breakMinutes = undefined;
     this.amountCents = this.cutPercent = this.description = undefined;
   }
 
   if (this.type === ENTRY_TYPES.treatment) {
-    if (this.amountCents == null) throw new Error('Amount is required');
-    if (this.cutPercent == null) throw new Error('Cut percentage is required');
+    if (this.amountCents == null) throw new Error('amountRequired');
+    if (this.cutPercent == null) throw new Error('cutRequired');
     this.hours = this.hourlyRateCents = this.startTime = this.endTime = this.breakMinutes = undefined;
   }
 });

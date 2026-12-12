@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
 import { ArrowDownIcon, ArrowRightIcon, DogIcon, FileCheckIcon, FolderOpenIcon, SendIcon } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
-import SamplePreview from '@/appComponents/landing/SamplePreview';
+import LanguageSelect from '@/appComponents/forms/LanguageSelect';
 import SessionSwitch from '@/appComponents/landing/SessionSwitch';
+import SamplePreview from '@/appComponents/landing/SamplePreview';
 import ScreenshotPreview from '@/appComponents/landing/ScreenshotPreview';
 import desktopCalendar from '@/appComponents/landing/screenshots/desktop-calendar.webp';
 import desktopCalendarDark from '@/appComponents/landing/screenshots/desktop-calendar-dark.webp';
@@ -12,65 +15,31 @@ import earningsReportDark from '@/appComponents/landing/screenshots/earnings-rep
 import reportOverview from '@/appComponents/landing/screenshots/report-overview.webp';
 import reportOverviewDark from '@/appComponents/landing/screenshots/report-overview-dark.webp';
 
-export const metadata: Metadata = {
-  description:
-    'Track your salon hours and treatment commissions, check what you earned, and send clear reports. Try Bamboe Times without an account.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Landing');
+  return { description: t('metaDescription') };
+}
 
 const benefits = [
-  {
-    Icon: SendIcon,
-    title: 'Get paid faster',
-    description:
-      'Send a clear report as soon as the period ends, instead of holding up payment while you total your hours.',
-  },
-  {
-    Icon: FolderOpenIcon,
-    title: 'Keep your admin in order',
-    description:
-      'Keep hours, treatments and reports in one place. See what is still a draft, what you sent and what was paid.',
-  },
-  {
-    Icon: FileCheckIcon,
-    title: 'Invoice with confidence',
-    description:
-      'Check every shift, rate and commission against the report total before you use it to prepare your invoice.',
-  },
-];
+  { Icon: SendIcon, key: 'paidFaster' },
+  { Icon: FolderOpenIcon, key: 'organized' },
+  { Icon: FileCheckIcon, key: 'confident' },
+] as const;
 
 const steps = [
-  {
-    title: 'Log your work',
-    description:
-      'Add hours or treatments to the calendar. Set your usual hourly rate or commission so it is filled in for you.',
-    screenshots: { light: desktopCalendar, dark: desktopCalendarDark },
-    screen: 'Desktop calendar',
-    alt: 'A month grid with daily earnings and colored report statuses.',
-  },
-  {
-    title: 'Review your earnings',
-    description:
-      'Bundle a week, two weeks or a month into a draft report. Check the entries and the calculated total before sharing.',
-    screenshots: { light: earningsReport, dark: earningsReportDark },
-    screen: 'Draft earnings report',
-    alt: 'A draft report with the amount earned, WhatsApp and PDF sharing options, and an itemized list of entries.',
-  },
-  {
-    title: 'Share and track payment',
-    description:
-      'Share your report via WhatsApp or as a PDF, then mark it as sent or paid so you know what still needs a follow-up.',
-    screenshots: { light: reportOverview, dark: reportOverviewDark },
-    screen: 'Report overview',
-    alt: 'The reports list with Draft, Sent and Paid filters and an Awaiting payment total.',
-  },
-];
+  { key: 'log', screenshots: { light: desktopCalendar, dark: desktopCalendarDark } },
+  { key: 'review', screenshots: { light: earningsReport, dark: earningsReportDark } },
+  { key: 'share', screenshots: { light: reportOverview, dark: reportOverviewDark } },
+] as const;
 
 export default function HomePage() {
+  const t = useTranslations('Landing');
+
   return (
     <div className="flex flex-1 flex-col">
       <header className="border-b bg-background">
         <nav
-          aria-label="Main navigation"
+          aria-label={t('nav.ariaLabel')}
           className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-8"
         >
           <Link href="/" className="flex items-center gap-2.5 font-semibold">
@@ -84,17 +53,18 @@ export default function HomePage() {
               href="#how-it-works"
               className="hidden text-sm font-medium text-muted-foreground hover:text-foreground sm:inline"
             >
-              How it works
+              {t('nav.howItWorks')}
             </a>
+            <LanguageSelect compact />
             <SessionSwitch
               signedOut={
                 <Link href="/login" className={buttonVariants({ variant: 'outline', className: 'h-10 px-4' })}>
-                  Sign in
+                  {t('nav.signIn')}
                 </Link>
               }
               signedIn={
                 <Link href="/calendar" className={buttonVariants({ className: 'h-10 px-4' })}>
-                  Open app <ArrowRightIcon aria-hidden="true" />
+                  {t('nav.openApp')} <ArrowRightIcon aria-hidden="true" />
                 </Link>
               }
             />
@@ -105,19 +75,16 @@ export default function HomePage() {
         <section className="border-b bg-linear-to-br from-primary/10 via-background to-background">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-8 sm:py-16 lg:grid-cols-2 lg:gap-12 lg:py-20">
             <div className="max-w-xl">
-              <p className="mb-4 text-xs font-semibold tracking-[0.16em] text-primary uppercase">
-                For groomers &amp; salon workers
-              </p>
+              <p className="mb-4 text-xs font-semibold tracking-[0.16em] text-primary uppercase">{t('hero.eyebrow')}</p>
               <h1 className="text-4xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                Track your work. <span className="text-primary">Know what you earned.</span>
+                {t.rich('hero.title', {
+                  highlight: (chunks) => <span className="text-primary">{chunks}</span>,
+                })}
               </h1>
-              <p className="mt-5 max-w-md leading-relaxed text-muted-foreground sm:text-lg">
-                If you&apos;re paid by the hour, earn a cut of treatments, or both, Bamboe Times turns your work into a
-                clear earnings report you can share with your salon.
-              </p>
+              <p className="mt-5 max-w-md leading-relaxed text-muted-foreground sm:text-lg">{t('hero.intro')}</p>
               <div className="mt-7 flex flex-wrap items-center gap-2.5">
                 <a href="#sample" className={buttonVariants({ size: 'lg', className: 'h-11 px-4' })}>
-                  Try the sample <ArrowDownIcon aria-hidden="true" />
+                  {t('hero.trySample')} <ArrowDownIcon aria-hidden="true" />
                 </a>
                 <SessionSwitch
                   signedOut={
@@ -125,7 +92,7 @@ export default function HomePage() {
                       href="/signup"
                       className={buttonVariants({ variant: 'outline', size: 'lg', className: 'h-11 px-4' })}
                     >
-                      Create an account
+                      {t('hero.createAccount')}
                     </Link>
                   }
                   signedIn={
@@ -133,19 +100,16 @@ export default function HomePage() {
                       href="/calendar"
                       className={buttonVariants({ variant: 'outline', size: 'lg', className: 'h-11 px-4' })}
                     >
-                      Open your calendar
+                      {t('hero.openCalendar')}
                     </Link>
                   }
                 />
               </div>
               <p className="mt-3 text-sm text-muted-foreground">
-                <SessionSwitch
-                  signedOut="No account needed to try the sample."
-                  signedIn="You're signed in. Pick up where you left off."
-                />
+                <SessionSwitch signedOut={t('hero.noAccountNeeded')} signedIn={t('hero.signedIn')} />
               </p>
             </div>
-            <section id="sample" aria-label="Interactive app preview" className="min-w-0 scroll-mt-4">
+            <section id="sample" aria-label={t('hero.previewLabel')} className="min-w-0 scroll-mt-4">
               <SamplePreview />
             </section>
           </div>
@@ -153,16 +117,16 @@ export default function HomePage() {
 
         <section aria-labelledby="benefits-heading" className="mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16">
           <h2 id="benefits-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Less admin after your shift
+            {t('benefits.heading')}
           </h2>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {benefits.map(({ Icon, title, description }) => (
-              <article key={title} className="rounded-2xl border bg-card p-5 sm:p-6">
+            {benefits.map(({ Icon, key }) => (
+              <article key={key} className="rounded-2xl border bg-card p-5 sm:p-6">
                 <span className="mb-4 grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <h3 className="font-semibold">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                <h3 className="font-semibold">{t(`benefits.${key}.title`)}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t(`benefits.${key}.description`)}</p>
               </article>
             ))}
           </div>
@@ -171,14 +135,12 @@ export default function HomePage() {
         <section id="how-it-works" aria-labelledby="steps-heading" className="scroll-mt-4 border-y bg-muted/40">
           <div className="mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16">
             <h2 id="steps-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              How it works
+              {t('steps.heading')}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              These desktop screenshots use sample data. Select a screenshot to enlarge it.
-            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t('steps.intro')}</p>
             <ol className="mx-auto mt-6 grid max-w-xl gap-6 md:max-w-none md:grid-cols-3">
-              {steps.map(({ title, description, screenshots, screen, alt }, index) => (
-                <li key={title}>
+              {steps.map(({ key, screenshots }, index) => (
+                <li key={key}>
                   <figure className="flex h-full min-w-0 flex-col rounded-2xl border bg-card p-4 sm:p-5">
                     <figcaption className="mb-4 flex items-start gap-3">
                       <span
@@ -188,11 +150,17 @@ export default function HomePage() {
                         {index + 1}
                       </span>
                       <div>
-                        <h3 className="pt-1 font-semibold">{title}</h3>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                        <h3 className="pt-1 font-semibold">{t(`steps.${key}.title`)}</h3>
+                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                          {t(`steps.${key}.description`)}
+                        </p>
                       </div>
                     </figcaption>
-                    <ScreenshotPreview screenshots={screenshots} screen={screen} alt={alt} />
+                    <ScreenshotPreview
+                      screenshots={screenshots}
+                      screen={t(`steps.${key}.screen`)}
+                      alt={t(`steps.${key}.alt`)}
+                    />
                   </figure>
                 </li>
               ))}
@@ -206,21 +174,19 @@ export default function HomePage() {
         >
           <div>
             <h2 id="signup-heading" className="text-2xl font-semibold tracking-tight">
-              Start with your next shift
+              {t('cta.heading')}
             </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Log your first hours or treatment and see what you earned.
-            </p>
+            <p className="mt-2 text-sm text-muted-foreground">{t('cta.description')}</p>
           </div>
           <SessionSwitch
             signedOut={
               <Link href="/signup" className={buttonVariants({ size: 'lg', className: 'h-11 px-4' })}>
-                Create an account <ArrowRightIcon aria-hidden="true" />
+                {t('cta.createAccount')} <ArrowRightIcon aria-hidden="true" />
               </Link>
             }
             signedIn={
               <Link href="/calendar" className={buttonVariants({ size: 'lg', className: 'h-11 px-4' })}>
-                Log your next shift <ArrowRightIcon aria-hidden="true" />
+                {t('cta.logShift')} <ArrowRightIcon aria-hidden="true" />
               </Link>
             }
           />
