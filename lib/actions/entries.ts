@@ -132,13 +132,27 @@ export async function saveEntry(
       });
     } else {
       const fields = getFields(isFuture);
-      await dbConnect();
-      const employers = getEmployers(await Settings.findOne(authQuery).lean());
-      const requestedEmployerId = formData.get('employerId')?.toString() || null;
-      const employerId = requestedEmployerId ?? employers[0]?.id ?? null;
-      if (employerId && !employers.some(({ id }) => id === employerId)) throw new AppError('employerInvalid');
-      const entry = await Entry.create({ ...fields, employerId, ...authQuery });
-      data = toEntryData(entry.toObject(), 'unbilled');
+      const { connection } = await dbConnect();
+      data = await connection.transaction(async (session) => {
+        const settings = await Settings.findOne(authQuery).session(session).lean();
+        const employers = getEmployers(settings);
+        const requestedEmployerId = formData.get('employerId')?.toString() || null;
+        const employerId = requestedEmployerId ?? employers[0]?.id ?? null;
+        if (employerId && !employers.some(({ id }) => id === employerId)) throw new AppError('employerInvalid');
+
+        if (settings) {
+          // Bumping Mongoose's version key serializes this insert with employer removal.
+          const { matchedCount } = await Settings.updateOne(
+            authQuery,
+            { $inc: { __v: 1 } },
+            { session, timestamps: false },
+          );
+          if (matchedCount !== 1) throw new AppError('employerInvalid');
+        }
+
+        const [entry] = await Entry.create([{ ...fields, employerId, ...authQuery }], { session });
+        return toEntryData(entry.toObject(), 'unbilled');
+      });
     }
 
     updateUserData(authQuery.userId, 'entries', 'statements');

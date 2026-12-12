@@ -14,7 +14,7 @@ import type { ActionResult, ActionState, EmployerData } from '../types';
  * Update the settings of the current user
  */
 export async function updateSettings(_prevState: ActionState, formData: FormData): Promise<ActionResult> {
-  await dbConnect();
+  const { connection } = await dbConnect();
   const { authQuery } = await requireAuth();
 
   try {
@@ -44,34 +44,39 @@ export async function updateSettings(_prevState: ActionState, formData: FormData
       employers.push({ id, name, phone });
     }
 
-    const current = await Settings.findOne(authQuery).lean();
-    const currentEmployers = current?.employers ?? [];
-    const removedEmployers = currentEmployers.filter(({ id }) => !employers.some((employer) => employer.id === id));
-    for (const employer of removedEmployers) {
-      const filter =
-        employer.id === currentEmployers[0]?.id
-          ? {
-              ...authQuery,
-              $or: [{ employerId: employer.id }, { employerId: null }, { employerId: { $exists: false } }],
-            }
-          : { ...authQuery, employerId: employer.id };
-      if (await Entry.exists(filter)) throw new AppError('employerInUse');
-    }
+    await connection.transaction(async (session) => {
+      const current = await Settings.findOne(authQuery).session(session).lean();
+      const currentEmployers = current?.employers ?? [];
+      const removedEmployers = currentEmployers.filter(({ id }) => !employers.some((employer) => employer.id === id));
+      for (const employer of removedEmployers) {
+        const filter =
+          employer.id === currentEmployers[0]?.id
+            ? {
+                ...authQuery,
+                $or: [{ employerId: employer.id }, { employerId: null }, { employerId: { $exists: false } }],
+              }
+            : { ...authQuery, employerId: employer.id };
+        if (await Entry.exists(filter).session(session)) throw new AppError('employerInUse');
+      }
 
-    await Settings.findOneAndUpdate(
-      authQuery,
-      {
-        displayName: formData.get('displayName')?.toString() ?? SETTINGS_DEFAULTS.displayName,
-        hourlyRateCents,
-        defaultCutPercent,
-        employers,
-        weekStartsOn: Number(formData.get('weekStartsOn') ?? SETTINGS_DEFAULTS.weekStartsOn),
-        reportInterval: formData.get('reportInterval')?.toString() || SETTINGS_DEFAULTS.reportInterval,
-        themeColor,
-        ...authQuery,
-      },
-      { upsert: true, runValidators: true },
-    );
+      await Settings.findOneAndUpdate(
+        authQuery,
+        {
+          $set: {
+            displayName: formData.get('displayName')?.toString() ?? SETTINGS_DEFAULTS.displayName,
+            hourlyRateCents,
+            defaultCutPercent,
+            employers,
+            weekStartsOn: Number(formData.get('weekStartsOn') ?? SETTINGS_DEFAULTS.weekStartsOn),
+            reportInterval: formData.get('reportInterval')?.toString() || SETTINGS_DEFAULTS.reportInterval,
+            themeColor,
+            ...authQuery,
+          },
+          $inc: { __v: 1 },
+        },
+        { upsert: true, runValidators: true, session },
+      );
+    });
 
     updateUserData(authQuery.userId, 'settings');
     const t = await getActionTranslations('Actions');

@@ -8,7 +8,7 @@ jest.mock('next/cache', () => ({ cacheTag: jest.fn(), cacheLife: jest.fn() }));
 jest.mock('next/navigation', () => ({ redirect: jest.fn() }));
 jest.mock('@/lib/dbConnect', () => ({
   __esModule: true,
-  default: async () => ({ connection: { transaction: (callback: () => unknown) => callback() } }),
+  default: async () => ({ connection: { transaction: (callback: (session: object) => unknown) => callback({}) } }),
 }));
 jest.mock('@/lib/serverUtils', () => ({
   AppError: class AppError extends Error {
@@ -41,13 +41,15 @@ jest.mock('@/models/Entry', () => ({
 }));
 jest.mock('@/models/Settings', () => ({
   __esModule: true,
-  default: { findOne: jest.fn() },
+  default: { findOne: jest.fn(), updateOne: jest.fn() },
 }));
 
 const mockEntry = jest.requireMock<{
   default: Record<'create' | 'find' | 'findOne' | 'countDocuments' | 'updateMany', jest.Mock>;
 }>('@/models/Entry').default;
-const mockSettings = jest.requireMock<{ default: { findOne: jest.Mock } }>('@/models/Settings').default;
+const mockSettings = jest.requireMock<{
+  default: { findOne: jest.Mock; updateOne: jest.Mock };
+}>('@/models/Settings').default;
 const from = '2026-12-01';
 const to = '2026-12-31';
 const today = '2026-12-09';
@@ -65,6 +67,12 @@ function shiftForm(date: string) {
   return form;
 }
 
+function settingsQuery(settings: unknown) {
+  const query = { session: jest.fn(), lean: async () => settings };
+  query.session.mockReturnValue(query);
+  return query;
+}
+
 function savedDraft(date: string) {
   const fields = { _id: new Types.ObjectId(), isDraft: true, date, statementId: null };
   const entry = {
@@ -79,7 +87,8 @@ function savedDraft(date: string) {
 
 beforeEach(() => {
   jest.resetAllMocks();
-  mockSettings.findOne.mockReturnValue({ lean: async () => null });
+  mockSettings.findOne.mockReturnValue(settingsQuery(null));
+  mockSettings.updateOne.mockResolvedValue({ matchedCount: 1 });
   jest.useFakeTimers({ now: new Date('2026-12-08T23:30:00Z') });
 });
 
@@ -93,19 +102,21 @@ test.each([
   [today, false, 'unbilled'],
   ['2026-12-08', false, 'unbilled'],
 ])('saves a new entry for %s using the calendar day in the submitted time zone', async (date, isDraft, status) => {
-  mockEntry.create.mockImplementation(async (fields) => ({
-    toObject: () => ({ ...fields, _id: new Types.ObjectId() }),
-  }));
+  mockEntry.create.mockImplementation(async ([fields]) => [
+    { toObject: () => ({ ...fields, _id: new Types.ObjectId() }) },
+  ]);
   const result = await saveEntry(null, shiftForm(date));
 
   expect(result).toMatchObject({ success: true, data: { date, status } });
-  expect(mockEntry.create).toHaveBeenCalledWith(expect.objectContaining({ date, isDraft, userId: 'owner' }));
+  expect(mockEntry.create).toHaveBeenCalledWith([expect.objectContaining({ date, isDraft, userId: 'owner' })], {
+    session: expect.anything(),
+  });
 });
 
 test('saves a written duration as numeric hours without changing the hourly rate', async () => {
-  mockEntry.create.mockImplementation(async (fields) => ({
-    toObject: () => ({ ...fields, _id: new Types.ObjectId() }),
-  }));
+  mockEntry.create.mockImplementation(async ([fields]) => [
+    { toObject: () => ({ ...fields, _id: new Types.ObjectId() }) },
+  ]);
   const form = shiftForm(today);
   form.set('hoursMode', 'duration');
   form.set('hours', '6 hours and 30 minutes');
@@ -118,10 +129,10 @@ test('saves a written duration as numeric hours without changing the hourly rate
 
 test('a future shift can be saved as a draft with no end time or calculated hours', async () => {
   const { default: Entry } = jest.requireActual<typeof import('@/models/Entry')>('@/models/Entry');
-  mockEntry.create.mockImplementation(async (fields) => {
+  mockEntry.create.mockImplementation(async ([fields]) => {
     const entry = new Entry(fields);
     await entry.validate();
-    return entry;
+    return [entry];
   });
   const form = shiftForm(tomorrow);
   form.set('endTime', '');
@@ -245,26 +256,32 @@ test('calendar includes old unassigned entries with the first employer', async (
 });
 
 test('new entries are assigned to a valid selected employer', async () => {
-  mockSettings.findOne.mockReturnValue({
-    lean: async () => ({ employers: [{ id: 'salon-a', name: 'Salon A', phone: '' }] }),
-  });
-  mockEntry.create.mockImplementation(async (fields) => ({
-    toObject: () => ({ ...fields, _id: new Types.ObjectId() }),
-  }));
+  mockSettings.findOne.mockReturnValue(settingsQuery({ employers: [{ id: 'salon-a', name: 'Salon A', phone: '' }] }));
+  mockEntry.create.mockImplementation(async ([fields]) => [
+    { toObject: () => ({ ...fields, _id: new Types.ObjectId() }) },
+  ]);
   const form = shiftForm(today);
   form.set('employerId', 'salon-a');
 
   expect(await saveEntry(null, form)).toMatchObject({ success: true, data: { employerId: 'salon-a' } });
-  expect(mockEntry.create).toHaveBeenCalledWith(expect.objectContaining({ employerId: 'salon-a' }));
+  expect(mockEntry.create).toHaveBeenCalledWith([expect.objectContaining({ employerId: 'salon-a' })], {
+    session: expect.anything(),
+  });
+  expect(mockSettings.updateOne).toHaveBeenCalledWith(
+    { userId: 'owner' },
+    { $inc: { __v: 1 } },
+    { session: expect.anything(), timestamps: false },
+  );
+  const lockSession = mockSettings.updateOne.mock.calls[0][2].session;
+  expect(mockEntry.create.mock.calls[0][1].session).toBe(lockSession);
+  expect(mockSettings.updateOne.mock.invocationCallOrder[0]).toBeLessThan(mockEntry.create.mock.invocationCallOrder[0]);
 });
 
 test('new entries default to the first employer when no selection is submitted', async () => {
-  mockSettings.findOne.mockReturnValue({
-    lean: async () => ({ employers: [{ id: 'salon-a', name: 'Salon A', phone: '' }] }),
-  });
-  mockEntry.create.mockImplementation(async (fields) => ({
-    toObject: () => ({ ...fields, _id: new Types.ObjectId() }),
-  }));
+  mockSettings.findOne.mockReturnValue(settingsQuery({ employers: [{ id: 'salon-a', name: 'Salon A', phone: '' }] }));
+  mockEntry.create.mockImplementation(async ([fields]) => [
+    { toObject: () => ({ ...fields, _id: new Types.ObjectId() }) },
+  ]);
 
   expect(await saveEntry(null, shiftForm(today))).toMatchObject({
     success: true,
@@ -305,14 +322,14 @@ test('report preview, suggested date, creation, and draft report sync exclude pl
 });
 
 test('creating a report only attaches entries assigned to its selected employer', async () => {
-  mockSettings.findOne.mockReturnValue({
-    lean: async () => ({
+  mockSettings.findOne.mockReturnValue(
+    settingsQuery({
       employers: [
         { id: 'salon-a', name: 'Salon A', phone: '' },
         { id: 'salon-b', name: 'Salon B', phone: '' },
       ],
     }),
-  });
+  );
   mockEntry.updateMany.mockResolvedValue({ modifiedCount: 1 });
   const form = new FormData();
   form.set('from', from);
