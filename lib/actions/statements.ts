@@ -8,14 +8,16 @@ import {
   getActionTranslations,
   getErrorMessage,
   requireAuth,
-  updateUserData,
+  updateUserData
 } from '../serverUtils';
 import { redirect } from '@/i18n/navigation';
 import { isDateKey } from '../commonUtils';
 import { recalcStatement } from '../statementUtils';
 import { unbilledEntryFilter } from '../data/entries';
 import Entry from '@/models/Entry';
+import Settings from '@/models/Settings';
 import Statement from '@/models/Statement';
+import { employerEntryFilter, getEmployers } from '../employers';
 import { STATEMENT_STATUSES, STATEMENT_TRANSITIONS } from '@/models/constants/statementStatuses';
 import type { ActionResult, ActionState, StatementStatus } from '../types';
 
@@ -32,12 +34,20 @@ export async function createStatement(_prevState: ActionState, formData: FormDat
     const to = formData.get('to');
     if (!isDateKey(from) || !isDateKey(to)) throw new AppError('periodInvalid');
     if (from > to) throw new AppError('periodOrder');
-
     const { connection } = await dbConnect();
+    const employers = getEmployers(await Settings.findOne(authQuery).lean());
+    const requestedEmployerId = formData.get('employerId')?.toString() || null;
+    const employerId = requestedEmployerId ?? employers[0]?.id ?? null;
+    if (employerId && !employers.some(({ id }) => id === employerId)) throw new AppError('employerInvalid');
     statementId = await connection.transaction(async (session) => {
-      const statement = new Statement({ ...authQuery, periodStart: from, periodEnd: to });
+      const statement = new Statement({ ...authQuery, periodStart: from, periodEnd: to, employerId });
       await Entry.updateMany(
-        { ...authQuery, date: { $gte: from, $lte: to }, ...unbilledEntryFilter },
+        {
+          ...authQuery,
+          date: { $gte: from, $lte: to },
+          ...unbilledEntryFilter,
+          ...employerEntryFilter(employerId, employers[0]?.id),
+        },
         { statementId: statement._id },
         { session },
       );
@@ -62,13 +72,19 @@ export async function syncStatement(id: string): Promise<ActionResult> {
   try {
     if (!isValidObjectId(id)) throw new AppError('statementNotFound');
     const { connection } = await dbConnect();
+    const employers = getEmployers(await Settings.findOne(authQuery).lean());
     const modifiedCount = await connection.transaction(async (session) => {
       const statement = await Statement.findOne({ _id: id, ...authQuery }).session(session);
       if (!statement) throw new AppError('statementNotFound');
       if (statement.status !== STATEMENT_STATUSES.draft) throw new AppError('onlyDraftsChangeable');
 
       const { modifiedCount } = await Entry.updateMany(
-        { ...authQuery, date: { $gte: statement.periodStart, $lte: statement.periodEnd }, ...unbilledEntryFilter },
+        {
+          ...authQuery,
+          date: { $gte: statement.periodStart, $lte: statement.periodEnd },
+          ...unbilledEntryFilter,
+          ...employerEntryFilter(statement.employerId, employers[0]?.id),
+        },
         { statementId: statement._id },
         { session },
       );

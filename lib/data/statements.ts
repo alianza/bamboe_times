@@ -18,6 +18,7 @@ export function toStatementData(statement: LeanStatement): StatementData {
 
   return {
     id: statement._id.toString(),
+    employerId: statement.employerId ?? null,
     periodStart: statement.periodStart,
     periodEnd: statement.periodEnd,
     totals: { totalHours, hoursPayCents, treatmentCount, treatmentGrossCents, treatmentEarningsCents, totalCents },

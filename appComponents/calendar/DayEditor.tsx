@@ -20,6 +20,8 @@ type DayEditorProps = {
   today: DateKey | null;
   entries: EntryData[];
   settings: SettingsData;
+  defaultEmployerId: string | null;
+  onEmployerSaved: (employerId: string) => void;
   onClose: () => void;
 };
 
@@ -87,7 +89,7 @@ function EntryRow({ entry, onEdit }: { entry: EntryData; onEdit: () => void }) {
 /**
  * Shows the entries of a day and lets you add, edit & delete them
  */
-function DayEditor({ date, today, entries, settings, onClose }: DayEditorProps) {
+function DayEditor({ date, today, entries, settings, defaultEmployerId, onEmployerSaved, onClose }: DayEditorProps) {
   const t = useTranslations('Calendar.dayEditor');
   const f = useFormatters();
   // undefined = list view, null = new entry, string = editing that entry
@@ -122,8 +124,12 @@ function DayEditor({ date, today, entries, settings, onClose }: DayEditorProps) 
           date={date}
           today={today}
           settings={settings}
+          defaultEmployerId={defaultEmployerId}
           entry={editing}
-          onSaved={() => setEditingId(undefined)}
+          onSaved={(employerId) => {
+            setEditingId(undefined);
+            if (employerId) onEmployerSaved(employerId);
+          }}
           onCancel={() => (entries.length ? setEditingId(undefined) : onClose())}
         />
       ) : (

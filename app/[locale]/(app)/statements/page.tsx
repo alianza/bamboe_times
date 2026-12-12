@@ -11,6 +11,7 @@ import StatusBadge from '@/appComponents/common/StatusBadge';
 import { STATEMENT_STATUSES_ENUM } from '@/models/constants/statementStatuses';
 import { countStatementsByStatus, getStatements, isStatementStatus } from '@/lib/data/statements';
 import { getFormatters } from '@/lib/serverUtils';
+import { getSettings } from '@/lib/data/settings';
 import { StatementsSkeleton } from '@/appComponents/common/PageSkeletons';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,7 +36,11 @@ function SummaryCard({ label, value, sub }: { label: string; value: string; sub:
 async function StatementsSection({ searchParams }: { searchParams: StatementsSearchParams }) {
   const params = await searchParams;
   const status = isStatementStatus(params.status) ? params.status : undefined;
-  const [statements, counts] = await Promise.all([getStatements(status), countStatementsByStatus()]);
+  const [statements, counts, settings] = await Promise.all([
+    getStatements(status),
+    countStatementsByStatus(),
+    getSettings(),
+  ]);
   const [t, tStatus, f] = await Promise.all([
     getTranslations('Statements.list'),
     getTranslations('Common.statementStatus'),
@@ -89,6 +94,8 @@ async function StatementsSection({ searchParams }: { searchParams: StatementsSea
                   <p className="truncate font-medium"> {f.period(statement.periodStart, statement.periodEnd)}</p>
                   <p className="text-xs text-muted-foreground">
                     {[
+                      settings.employers.find(({ id }) => id === statement.employerId)?.name ??
+                        (!statement.employerId ? settings.employers[0]?.name : null),
                       statement.totals.totalHours > 0 && f.hours(statement.totals.totalHours),
                       statement.totals.treatmentCount > 0 &&
                         t('treatments', { count: statement.totals.treatmentCount }),

@@ -369,7 +369,7 @@ export function buildWhatsAppUrl(text: string, phone?: string) {
 }
 
 type ReportTextOptions = {
-  settings: Pick<SettingsData, 'displayName' | 'employerName'>;
+  settings: Pick<SettingsData, 'displayName'>;
   periodStart: DateKey;
   periodEnd: DateKey;
   entries: Pick<EntryData, 'date' | 'description' | keyof CalcEntry | keyof ShiftTimes>[];

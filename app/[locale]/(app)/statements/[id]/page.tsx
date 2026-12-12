@@ -30,13 +30,23 @@ async function StatementSection({ params }: { params: Promise<{ id: string }> })
   const statement = await getStatement(id);
   if (!statement) notFound();
   const isDraft = statement.status === STATEMENT_STATUSES.draft;
-  const [entries, settings, unbilledCount, t, f] = await Promise.all([
+  const [entries, settings, t, f] = await Promise.all([
     getStatementEntries(statement.id),
     getSettings(),
-    isDraft ? countUnbilledEntries(statement.periodStart, statement.periodEnd) : 0,
     getTranslations('Statements.detail'),
     getFormatters(),
   ]);
+  const unbilledCount = isDraft
+    ? await countUnbilledEntries(
+        statement.periodStart,
+        statement.periodEnd,
+        statement.employerId,
+        settings.employers[0]?.id,
+      )
+    : 0;
+  const employer =
+    settings.employers.find(({ id }) => id === statement.employerId) ??
+    (statement.employerId ? undefined : settings.employers[0]);
   const formatTimestamp = (iso: string) => f.date(new Date(iso), 'd MMM yyyy');
 
   return (
@@ -61,8 +71,8 @@ async function StatementSection({ params }: { params: Promise<{ id: string }> })
           <p className="text-3xl font-semibold tabular-nums">{f.cents(statement.totals.totalCents)}</p>
           {unbilledCount > 0 && <SyncNotice id={statement.id} count={unbilledCount} />}
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">{t('sendTo', { name: settings.employerName || t('yourEmployer') })}</p>
-            <ShareButtons statement={statement} entries={entries} settings={settings} />
+            <p className="text-sm font-medium">{t('sendTo', { name: employer?.name || t('yourEmployer') })}</p>
+            <ShareButtons statement={statement} entries={entries} settings={settings} employer={employer ?? null} />
           </div>
           <StatusActions statement={statement} />
           {!isDraft && (

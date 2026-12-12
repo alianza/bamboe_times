@@ -14,12 +14,18 @@ import { fromDateKey, getRangePresets, toDateKey } from '@/lib/commonUtils';
 import { useFormatters } from '@/lib/formatters';
 import type { DateKey, ReportInterval } from '@/lib/types';
 
-type RangePickerProps = { from?: DateKey; to?: DateKey; weekStartsOn: 0 | 1; interval: ReportInterval };
+type RangePickerProps = {
+  from?: DateKey;
+  to?: DateKey;
+  employerId?: string | null;
+  weekStartsOn: 0 | 1;
+  interval: ReportInterval;
+};
 
 /**
  * Pick a report period with presets or a date range calendar. Stores the period in the URL.
  */
-function RangePicker({ from, to, weekStartsOn, interval }: RangePickerProps) {
+function RangePicker({ from, to, employerId, weekStartsOn, interval }: RangePickerProps) {
   const router = useRouter();
   const t = useTranslations('Reports.rangePicker');
   const tPresets = useTranslations('RangePicker');
@@ -35,7 +41,11 @@ function RangePicker({ from, to, weekStartsOn, interval }: RangePickerProps) {
   const presets = todayKey ? getRangePresets(fromDateKey(todayKey), weekStartsOn, interval) : [];
 
   const navigate = (newFrom: DateKey, newTo: DateKey) =>
-    startTransition(() => router.replace(`/reports/new?from=${newFrom}&to=${newTo}`, { scroll: false }));
+    startTransition(() =>
+      router.replace(`/reports/new?from=${newFrom}&to=${newTo}${employerId ? `&employer=${employerId}` : ''}`, {
+        scroll: false,
+      }),
+    );
 
   const applyRange = () => {
     if (!range?.from) return;

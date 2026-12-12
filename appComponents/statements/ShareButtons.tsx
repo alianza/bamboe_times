@@ -9,9 +9,14 @@ import { setStatementStatus } from '@/lib/actions/statements';
 import { buildReportText, buildWhatsAppUrl } from '@/lib/commonUtils';
 import { useFormatters } from '@/lib/formatters';
 import { STATEMENT_STATUSES } from '@/models/constants/statementStatuses';
-import type { EntryData, SettingsData, StatementData } from '@/lib/types';
+import type { EmployerData, EntryData, SettingsData, StatementData } from '@/lib/types';
 
-type ShareButtonsProps = { statement: StatementData; entries: EntryData[]; settings: SettingsData };
+type ShareButtonsProps = {
+  statement: StatementData;
+  entries: EntryData[];
+  settings: SettingsData;
+  employer: EmployerData | null;
+};
 
 const subscribeNoop = () => () => {};
 
@@ -21,7 +26,7 @@ const canShareFiles = () =>
   (canShareFilesResult ??=
     navigator.canShare?.({ files: [new File([], 'report.pdf', { type: 'application/pdf' })] }) ?? false);
 
-function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
+function ShareButtons({ statement, entries, settings, employer }: ShareButtonsProps) {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const isDraft = statement.status === STATEMENT_STATUSES.draft;
   const t = useTranslations('Statements.share');
@@ -81,7 +86,9 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
       import('./StatementPdf'),
     ]);
     // Rendered outside the React tree (no NextIntlClientProvider), so pass the translations along
-    return pdf(<StatementPdf statement={statement} entries={entries} settings={settings} t={tPdf} f={f} />).toBlob();
+    return pdf(
+      <StatementPdf statement={statement} entries={entries} settings={settings} employer={employer} t={tPdf} f={f} />,
+    ).toBlob();
   };
 
   const withPdf = async (handle: (blob: Blob) => Promise<void>) => {
@@ -125,7 +132,7 @@ function ShareButtons({ statement, entries, settings }: ShareButtonsProps) {
   return (
     <div className="flex flex-wrap gap-2">
       <a
-        href={buildWhatsAppUrl(text, settings.employerPhone || undefined)}
+        href={buildWhatsAppUrl(text, employer?.phone || undefined)}
         target="_blank"
         rel="noopener noreferrer"
         onClick={offerMarkAsSent}

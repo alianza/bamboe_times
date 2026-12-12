@@ -39,10 +39,15 @@ jest.mock('@/models/Entry', () => ({
   __esModule: true,
   default: { create: jest.fn(), find: jest.fn(), findOne: jest.fn(), countDocuments: jest.fn(), updateMany: jest.fn() },
 }));
+jest.mock('@/models/Settings', () => ({
+  __esModule: true,
+  default: { findOne: jest.fn() },
+}));
 
 const mockEntry = jest.requireMock<{
   default: Record<'create' | 'find' | 'findOne' | 'countDocuments' | 'updateMany', jest.Mock>;
 }>('@/models/Entry').default;
+const mockSettings = jest.requireMock<{ default: { findOne: jest.Mock } }>('@/models/Settings').default;
 const from = '2026-12-01';
 const to = '2026-12-31';
 const today = '2026-12-09';
@@ -74,6 +79,7 @@ function savedDraft(date: string) {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  mockSettings.findOne.mockReturnValue({ lean: async () => null });
   jest.useFakeTimers({ now: new Date('2026-12-08T23:30:00Z') });
 });
 
@@ -214,6 +220,58 @@ test('the calendar shows planned entries separately from older entries without a
   expect(mockEntry.find).toHaveBeenCalledWith({ userId: 'owner', date: { $gte: from, $lte: to } });
 });
 
+test('calendar entry queries can be scoped to one employer', async () => {
+  mockEntry.find.mockReturnValue({ sort: () => ({ lean: async () => [] }) });
+
+  await getEntriesInRange(from, to, { employerId: 'salon-a' });
+
+  expect(mockEntry.find).toHaveBeenCalledWith({
+    userId: 'owner',
+    date: { $gte: from, $lte: to },
+    employerId: 'salon-a',
+  });
+});
+
+test('calendar includes old unassigned entries with the first employer', async () => {
+  mockEntry.find.mockReturnValue({ sort: () => ({ lean: async () => [] }) });
+
+  await getEntriesInRange(from, to, { employerId: 'settings-id', unassignedEmployerId: 'settings-id' });
+
+  expect(mockEntry.find).toHaveBeenCalledWith({
+    userId: 'owner',
+    date: { $gte: from, $lte: to },
+    $or: [{ employerId: 'settings-id' }, { employerId: null }, { employerId: { $exists: false } }],
+  });
+});
+
+test('new entries are assigned to a valid selected employer', async () => {
+  mockSettings.findOne.mockReturnValue({
+    lean: async () => ({ employers: [{ id: 'salon-a', name: 'Salon A', phone: '' }] }),
+  });
+  mockEntry.create.mockImplementation(async (fields) => ({
+    toObject: () => ({ ...fields, _id: new Types.ObjectId() }),
+  }));
+  const form = shiftForm(today);
+  form.set('employerId', 'salon-a');
+
+  expect(await saveEntry(null, form)).toMatchObject({ success: true, data: { employerId: 'salon-a' } });
+  expect(mockEntry.create).toHaveBeenCalledWith(expect.objectContaining({ employerId: 'salon-a' }));
+});
+
+test('new entries default to the first employer when no selection is submitted', async () => {
+  mockSettings.findOne.mockReturnValue({
+    lean: async () => ({ employers: [{ id: 'salon-a', name: 'Salon A', phone: '' }] }),
+  });
+  mockEntry.create.mockImplementation(async (fields) => ({
+    toObject: () => ({ ...fields, _id: new Types.ObjectId() }),
+  }));
+
+  expect(await saveEntry(null, shiftForm(today))).toMatchObject({
+    success: true,
+    data: { employerId: 'salon-a' },
+  });
+});
+
 test('report preview, suggested date, creation, and draft report sync exclude planned entries', async () => {
   const filter = { userId: 'owner', statementId: null, isDraft: { $ne: true } };
   const rangeFilter = { ...filter, date: { $gte: from, $lte: to } };
@@ -244,4 +302,34 @@ test('report preview, suggested date, creation, and draft report sync exclude pl
   jest.spyOn(Statement, 'findOne').mockReturnValue(query);
   expect(await syncStatement(report._id.toString())).toMatchObject({ success: true });
   expect(mockEntry.updateMany).toHaveBeenLastCalledWith(rangeFilter, { statementId: report._id }, expect.any(Object));
+});
+
+test('creating a report only attaches entries assigned to its selected employer', async () => {
+  mockSettings.findOne.mockReturnValue({
+    lean: async () => ({
+      employers: [
+        { id: 'salon-a', name: 'Salon A', phone: '' },
+        { id: 'salon-b', name: 'Salon B', phone: '' },
+      ],
+    }),
+  });
+  mockEntry.updateMany.mockResolvedValue({ modifiedCount: 1 });
+  const form = new FormData();
+  form.set('from', from);
+  form.set('to', to);
+  form.set('employerId', 'salon-b');
+
+  await createStatement(null, form);
+
+  expect(mockEntry.updateMany).toHaveBeenCalledWith(
+    {
+      userId: 'owner',
+      date: { $gte: from, $lte: to },
+      statementId: null,
+      isDraft: { $ne: true },
+      employerId: 'salon-b',
+    },
+    { statementId: expect.any(Types.ObjectId) },
+    expect.any(Object),
+  );
 });

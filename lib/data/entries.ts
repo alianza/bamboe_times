@@ -2,9 +2,10 @@ import 'server-only';
 import { isValidObjectId, type Types } from 'mongoose';
 import dbConnect from '../dbConnect';
 import { cacheLife, cacheTag } from 'next/cache';
-import { getCurrentUser, USER_DATA_TAGS, type AuthQuery } from '../serverUtils';
+import { type AuthQuery, getCurrentUser, USER_DATA_TAGS } from '../serverUtils';
 import Entry, { type IEntry } from '@/models/Entry';
 import Statement from '@/models/Statement';
+import { employerEntryFilter } from '../employers';
 import type { DateKey, EntryData, EntryStatus } from '../types';
 
 type LeanEntry = IEntry & { _id: Types.ObjectId };
@@ -17,6 +18,7 @@ export const unbilledEntryFilter = { statementId: null, isDraft: { $ne: true } }
 export function toEntryData(entry: LeanEntry, status: Exclude<EntryStatus, 'planned'>): EntryData {
   return {
     id: entry._id.toString(),
+    employerId: entry.employerId ?? null,
     date: entry.date,
     type: entry.type,
     hours: entry.hours ?? null,
@@ -54,7 +56,14 @@ function tagEntries(userId: string) {
   cacheLife('hours');
 }
 
-async function getEntriesOfUserInRange(userId: string, from: DateKey, to: DateKey, unbilledOnly: boolean) {
+async function getEntriesOfUserInRange(
+  userId: string,
+  from: DateKey,
+  to: DateKey,
+  unbilledOnly: boolean,
+  employerId?: string | null,
+  unassignedEmployerId?: string | null,
+) {
   'use cache';
   tagEntries(userId);
   await dbConnect();
@@ -62,6 +71,7 @@ async function getEntriesOfUserInRange(userId: string, from: DateKey, to: DateKe
     userId,
     date: { $gte: from, $lte: to },
     ...(unbilledOnly && unbilledEntryFilter),
+    ...employerEntryFilter(employerId, unassignedEmployerId),
   })
     .sort({ date: 1, createdAt: 1 })
     .lean<LeanEntry[]>();
@@ -74,9 +84,17 @@ async function getEntriesOfUserInRange(userId: string, from: DateKey, to: DateKe
  * @param to {DateKey}
  * @param unbilledOnly {boolean} - Only return logged entries that are not part of a statement yet
  */
-export async function getEntriesInRange(from: DateKey, to: DateKey, { unbilledOnly = false } = {}) {
+export async function getEntriesInRange(
+  from: DateKey,
+  to: DateKey,
+  {
+    unbilledOnly = false,
+    employerId,
+    unassignedEmployerId,
+  }: { unbilledOnly?: boolean; employerId?: string | null; unassignedEmployerId?: string | null } = {},
+) {
   const user = await getCurrentUser();
-  return getEntriesOfUserInRange(user.id, from, to, unbilledOnly);
+  return getEntriesOfUserInRange(user.id, from, to, unbilledOnly, employerId, unassignedEmployerId);
 }
 
 async function getStatementEntriesOfUser(userId: string, statementId: string) {
@@ -96,11 +114,18 @@ export async function getStatementEntries(statementId: string) {
   return getStatementEntriesOfUser(user.id, statementId);
 }
 
-async function getOldestUnbilledDateOfUser(userId: string): Promise<DateKey | null> {
+async function getOldestUnbilledDateOfUser(
+  userId: string,
+  employerId?: string | null,
+  unassignedEmployerId?: string | null,
+): Promise<DateKey | null> {
   'use cache';
   tagEntries(userId);
   await dbConnect();
-  const entry = await Entry.findOne({ userId, ...unbilledEntryFilter }, { date: 1 })
+  const entry = await Entry.findOne(
+    { userId, ...unbilledEntryFilter, ...employerEntryFilter(employerId, unassignedEmployerId) },
+    { date: 1 },
+  )
     .sort({ date: 1 })
     .lean<Pick<IEntry, 'date'>>();
   return entry?.date ?? null;
@@ -109,22 +134,41 @@ async function getOldestUnbilledDateOfUser(userId: string): Promise<DateKey | nu
 /**
  * Get the date of the oldest logged entry of the current user that is not part of any statement yet
  */
-export async function getOldestUnbilledDate(): Promise<DateKey | null> {
+export async function getOldestUnbilledDate(
+  employerId?: string | null,
+  unassignedEmployerId?: string | null,
+): Promise<DateKey | null> {
   const user = await getCurrentUser();
-  return getOldestUnbilledDateOfUser(user.id);
+  return getOldestUnbilledDateOfUser(user.id, employerId, unassignedEmployerId);
 }
 
-async function countUnbilledEntriesOfUser(userId: string, from: DateKey, to: DateKey) {
+async function countUnbilledEntriesOfUser(
+  userId: string,
+  from: DateKey,
+  to: DateKey,
+  employerId?: string | null,
+  unassignedEmployerId?: string | null,
+) {
   'use cache';
   tagEntries(userId);
   await dbConnect();
-  return Entry.countDocuments({ userId, date: { $gte: from, $lte: to }, ...unbilledEntryFilter });
+  return Entry.countDocuments({
+    userId,
+    date: { $gte: from, $lte: to },
+    ...unbilledEntryFilter,
+    ...employerEntryFilter(employerId, unassignedEmployerId),
+  });
 }
 
 /**
  * Count the logged entries in a period that are not part of any statement yet
  */
-export async function countUnbilledEntries(from: DateKey, to: DateKey) {
+export async function countUnbilledEntries(
+  from: DateKey,
+  to: DateKey,
+  employerId?: string | null,
+  unassignedEmployerId?: string | null,
+) {
   const user = await getCurrentUser();
-  return countUnbilledEntriesOfUser(user.id, from, to);
+  return countUnbilledEntriesOfUser(user.id, from, to, employerId, unassignedEmployerId);
 }

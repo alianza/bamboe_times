@@ -5,6 +5,7 @@ import { getCurrentUser, USER_DATA_TAGS } from '../serverUtils';
 import Settings from '@/models/Settings';
 import { SETTINGS_DEFAULTS } from '@/models/constants/settingsDefaults';
 import { isThemeColor } from '@/models/constants/themeColors';
+import { getEmployers } from '../employers';
 import type { SettingsData } from '../types';
 
 async function getSettingsOfUser(userId: string): Promise<SettingsData> {
@@ -19,8 +20,7 @@ async function getSettingsOfUser(userId: string): Promise<SettingsData> {
     displayName: settings.displayName ?? SETTINGS_DEFAULTS.displayName,
     hourlyRateCents: settings.hourlyRateCents ?? SETTINGS_DEFAULTS.hourlyRateCents,
     defaultCutPercent: settings.defaultCutPercent ?? SETTINGS_DEFAULTS.defaultCutPercent,
-    employerName: settings.employerName ?? SETTINGS_DEFAULTS.employerName,
-    employerPhone: settings.employerPhone ?? SETTINGS_DEFAULTS.employerPhone,
+    employers: getEmployers(settings),
     weekStartsOn: settings.weekStartsOn ?? SETTINGS_DEFAULTS.weekStartsOn,
     reportInterval: settings.reportInterval ?? SETTINGS_DEFAULTS.reportInterval,
     themeColor: isThemeColor(settings.themeColor) ? settings.themeColor : SETTINGS_DEFAULTS.themeColor,

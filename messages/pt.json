@@ -14,6 +14,8 @@
     "day": { "treatmentCount": "{count, plural, one {# tratamento} other {# tratamentos}}" },
     "month": {
       "today": "Hoje",
+      "allEmployers": "Todos os empregadores",
+      "employerFilter": "Filtrar por empregador",
       "previousMonth": "Mês anterior",
       "nextMonth": "Mês seguinte",
       "week": "Semana {number}",
@@ -42,6 +44,7 @@
       "noEntries": "Ainda sem registos", "addEntry": "Adicionar registo"
     },
     "entryForm": {
+      "employer": "Empregador",
       "hours": "Horas", "treatment": "Tratamento", "duration": "Duração", "startEnd": "Início–fim",
       "hoursHint": "Ex.: 4, 3,5 ou 3:30", "start": "Início", "end": "Fim", "breakMinutes": "Pausa (min)",
       "removeBreak": "Remover pausa", "addBreak": "Adicionar pausa",
@@ -145,8 +148,9 @@
       "earnings": "Ganhos", "hourlyRate": "Valor por hora (€)", "hourlyRateHint": "Usado nos novos registos de horas",
       "defaultCut": "Percentagem predefinida (%)", "defaultCutHint": "A sua parte do valor do tratamento",
       "reports": "Relatórios", "displayName": "O seu nome", "displayNameHint": "Apresentado nos relatórios que envia",
-      "employerName": "Nome do empregador", "employerPhone": "Número de WhatsApp do empregador",
-      "employerPhoneHint": "Ex.: 06 12345678 ou +31 6 12345678", "reportInterval": "Período do relatório",
+      "employers": "Empregadores", "employerName": "Empregador {number}", "employerPhone": "Número de WhatsApp",
+      "employerPhoneHint": "Ex.: 06 12345678 ou +31 6 12345678", "addEmployer": "Adicionar empregador",
+      "removeEmployer": "Remover {name}", "reportInterval": "Período do relatório",
       "reportIntervalHint": "Com que frequência envia um relatório e pede o pagamento", "weekStartsOn": "A semana começa em",
       "appearance": "Aspeto", "themeColor": "Cor principal do tema",
       "themeColorHint": "Altera os botões e outros elementos principais", "save": "Guardar definições"
@@ -193,6 +197,9 @@
     "cutInvalid": "Introduza uma percentagem válida, por exemplo, 50",
     "themeColorInvalid": "Selecione uma cor de tema válida", "entryNotFound": "Registo não encontrado",
     "statementNotFound": "Relatório não encontrado", "periodInvalid": "Selecione um período válido",
+    "employerNameRequired": "Introduza um nome para cada empregador",
+    "employerInvalid": "Selecione um empregador válido", "employersInvalid": "A lista de empregadores é inválida",
+    "employerInUse": "Não é possível remover um empregador com registos",
     "noUnreportedEntries": "Não há registos por comunicar neste período",
     "onlyDraftsChangeable": "Só é possível alterar relatórios em rascunho",
     "onlyDraftsDeletable": "Só é possível eliminar relatórios em rascunho",
@@ -257,6 +264,7 @@
     "metaTitle": "Novo relatório", "title": "Novo relatório",
     "description": "Escolha um período. Todos os registos desse período que ainda não foram comunicados serão adicionados ao relatório.",
     "preview": "Pré-visualização", "empty": "Não há registos por comunicar neste período.",
+    "employerLabel": "Empregador",
     "rangePicker": { "custom": "Personalizado", "cancel": "Cancelar", "apply": "Aplicar", "selectPeriod": "Selecione um período para comunicar" }
   }
 }

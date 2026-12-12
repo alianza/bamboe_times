@@ -11,12 +11,17 @@ export type ReportInterval = (typeof REPORT_INTERVALS)[keyof typeof REPORT_INTER
 /** Date in YYYY-MM-DD format */
 export type DateKey = string;
 
+export interface EmployerData {
+  id: string;
+  name: string;
+  phone: string;
+}
+
 export interface SettingsData {
   displayName: string;
   hourlyRateCents: number;
   defaultCutPercent: number;
-  employerName: string;
-  employerPhone: string;
+  employers: EmployerData[];
   weekStartsOn: 0 | 1;
   /** How often reports are sent / payment is asked for */
   reportInterval: ReportInterval;
@@ -43,6 +48,7 @@ export interface ShiftTimes {
 
 export interface EntryData extends CalcEntry, ShiftTimes {
   id: string;
+  employerId: string | null;
   date: DateKey;
   description?: string | null;
   note?: string | null;
@@ -61,6 +67,7 @@ export interface Totals {
 
 export interface StatementData {
   id: string;
+  employerId: string | null;
   periodStart: DateKey;
   periodEnd: DateKey;
   totals: Totals;

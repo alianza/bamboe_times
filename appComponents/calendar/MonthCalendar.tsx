@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { ChevronLeftIcon, ChevronRightIcon, FilePlus2Icon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { PendingIcon, PendingLabel } from '@/appComponents/common/LinkPending';
@@ -14,6 +15,7 @@ import { CalendarDay, CalendarWeekdays } from './CalendarDay';
 import DayEditor from './DayEditor';
 import { calcTotals, getWeekNumber, shiftMonth, shiftPeriod } from '@/lib/commonUtils';
 import { useFormatters } from '@/lib/formatters';
+import { saveLastEmployerPreference, useLastEmployerPreference } from '@/lib/employerPreference';
 import { REPORT_INTERVALS } from '@/models/constants/reportIntervals';
 import type { DateKey, EntryData, Period, ReportInterval, SettingsData } from '@/lib/types';
 
@@ -60,12 +62,20 @@ type MonthCalendarProps = {
   periods: Period[];
   entries: EntryData[];
   settings: SettingsData;
+  selectedEmployerId: string;
 };
 
-function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCalendarProps) {
+function MonthCalendar({ monthKey, weeks, periods, entries, settings, selectedEmployerId }: MonthCalendarProps) {
   const t = useTranslations('Calendar.month');
   const f = useFormatters();
+  const router = useRouter();
   const today = useToday();
+  const todayMonth = today?.slice(0, 7);
+  const { subscribe, getSnapshot, getServerSnapshot } = useLastEmployerPreference();
+  const storedEmployerId = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const lastEmployerId = settings.employers.some(({ id }) => id === storedEmployerId)
+    ? storedEmployerId!
+    : (settings.employers[0]?.id ?? '');
   const [selectedDate, setSelectedDate] = useState<DateKey | null>(null);
   const interval = settings.reportInterval;
   const monthly = interval === REPORT_INTERVALS.monthly;
@@ -93,23 +103,47 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
     const selectedPeriod = periods.find((period) => inPeriod(date, period));
     if (selectedPeriod) setPickedPeriodStart(selectedPeriod.from);
   };
+  const calendarHref = (month: string) => `/calendar?month=${month}&employer=${selectedEmployerId}`;
+  const reportEmployerId = selectedEmployerId === 'all' ? lastEmployerId || undefined : selectedEmployerId;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <h1 className="mr-auto text-xl font-semibold">{f.dateKey(`${monthKey}-01`, 'MMMM yyyy')}</h1>
-        {today && !today.startsWith(monthKey) && (
-          <Link
-            prefetch
-            href={`/calendar?month=${today.slice(0, 7)}`}
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        {settings.employers.length > 0 && (
+          <Select
+            items={[
+              { value: 'all', label: t('allEmployers') },
+              ...settings.employers.map(({ id, name }) => ({ value: id, label: name })),
+            ]}
+            value={selectedEmployerId}
+            onValueChange={(value) => {
+              if (!value) return;
+              if (value !== 'all') saveLastEmployerPreference(value);
+              router.replace(`/calendar?month=${monthKey}&employer=${value}`, { scroll: false });
+            }}
           >
+            <SelectTrigger aria-label={t('employerFilter')} className="w-auto max-w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('allEmployers')}</SelectItem>
+              {settings.employers.map(({ id, name }) => (
+                <SelectItem key={id} value={id}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        {todayMonth && todayMonth !== monthKey && (
+          <Link prefetch href={calendarHref(todayMonth)} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             <PendingLabel>{t('today')}</PendingLabel>
           </Link>
         )}
         <Link
           prefetch
-          href={`/calendar?month=${shiftMonth(monthKey, -1)}`}
+          href={calendarHref(shiftMonth(monthKey, -1))}
           className={monthLinkClass}
           aria-label={t('previousMonth')}
         >
@@ -119,7 +153,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
         </Link>
         <Link
           prefetch
-          href={`/calendar?month=${shiftMonth(monthKey, 1)}`}
+          href={calendarHref(shiftMonth(monthKey, 1))}
           className={monthLinkClass}
           aria-label={t('nextMonth')}
         >
@@ -218,7 +252,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
             <>
               <Link
                 prefetch
-                href={`/calendar?month=${shiftMonth(monthKey, -1)}`}
+                href={calendarHref(shiftMonth(monthKey, -1))}
                 className={monthLinkClass}
                 aria-label={t('previousMonth')}
               >
@@ -226,7 +260,7 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
               </Link>
               <Link
                 prefetch
-                href={`/calendar?month=${shiftMonth(monthKey, 1)}`}
+                href={calendarHref(shiftMonth(monthKey, 1))}
                 className={monthLinkClass}
                 aria-label={t('nextMonth')}
               >
@@ -270,16 +304,16 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
                 ? t('noEntries')
                 : !loggedPeriodEntries.length
                   ? t('noLoggedEntries')
-                : unbilledCount
-                  ? t('notReported', { count: unbilledCount })
-                  : t('everythingReported')}
+                  : unbilledCount
+                    ? t('notReported', { count: unbilledCount })
+                    : t('everythingReported')}
             </p>
             {periodDraftCount > 0 && (
               <p className="text-xs text-muted-foreground">{t('draftCount', { count: periodDraftCount })}</p>
             )}
             {unbilledCount > 0 && (
               <Link
-                href={`/reports/new?from=${period.from}&to=${period.to}`}
+                href={`/reports/new?from=${period.from}&to=${period.to}${reportEmployerId ? `&employer=${reportEmployerId}` : ''}`}
                 className={buttonVariants({ size: 'sm' })}
               >
                 <FilePlus2Icon /> {t('reportPeriod', { interval })}
@@ -307,6 +341,8 @@ function MonthCalendar({ monthKey, weeks, periods, entries, settings }: MonthCal
           today={today}
           entries={entriesByDate.get(selectedDate) ?? []}
           settings={settings}
+          defaultEmployerId={selectedEmployerId === 'all' ? lastEmployerId || null : selectedEmployerId}
+          onEmployerSaved={saveLastEmployerPreference}
           onClose={() => setSelectedDate(null)}
         />
       )}

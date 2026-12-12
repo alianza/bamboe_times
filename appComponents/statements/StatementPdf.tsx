@@ -3,7 +3,7 @@ import type { useTranslations } from 'next-intl';
 import { calcEntryEarnings } from '@/lib/commonUtils';
 import type { Formatters } from '@/lib/formatters';
 import { ENTRY_TYPES } from '@/models/constants/entryTypes';
-import type { EntryData, SettingsData, StatementData } from '@/lib/types';
+import type { EmployerData, EntryData, SettingsData, StatementData } from '@/lib/types';
 
 const styles = StyleSheet.create({
   page: { padding: 40, fontSize: 10, fontFamily: 'Helvetica', color: '#111' },
@@ -34,6 +34,7 @@ type StatementPdfProps = {
   statement: StatementData;
   entries: EntryData[];
   settings: SettingsData;
+  employer: EmployerData | null;
   /** Translations & formatters are passed in, as the PDF is rendered outside the NextIntlClientProvider */
   t: PdfTranslations;
   f: Formatters;
@@ -57,7 +58,7 @@ function EntryRows({ entries, t, f }: { entries: EntryData[]; t: PdfTranslations
 /**
  * Printable PDF version of a statement
  */
-function StatementPdf({ statement, entries, settings, t, f }: StatementPdfProps) {
+function StatementPdf({ statement, entries, settings, employer, t, f }: StatementPdfProps) {
   const { totals } = statement;
   const hourEntries = entries.filter(({ type }) => type === ENTRY_TYPES.hours);
   const treatmentEntries = entries.filter(({ type }) => type === ENTRY_TYPES.treatment);
@@ -70,7 +71,7 @@ function StatementPdf({ statement, entries, settings, t, f }: StatementPdfProps)
       <Page size="A4" style={styles.page}>
         <Text style={styles.title}>{t('title')}</Text>
         {settings.displayName && <Text>{settings.displayName}</Text>}
-        {settings.employerName && <Text style={styles.muted}>{t('for', { name: settings.employerName })}</Text>}
+        {employer?.name && <Text style={styles.muted}>{t('for', { name: employer.name })}</Text>}
         <Text style={styles.muted}>
           {t('period', { period: f.period(statement.periodStart, statement.periodEnd) })}
         </Text>

@@ -1,14 +1,14 @@
 'use server';
 
-import { isValidObjectId, type ClientSession, type Types } from 'mongoose';
+import { type ClientSession, isValidObjectId, type Types } from 'mongoose';
 import dbConnect from '../dbConnect';
 import {
   AppError,
+  type AuthQuery,
   getActionTranslations,
   getErrorMessage,
   requireAuth,
-  updateUserData,
-  type AuthQuery,
+  updateUserData
 } from '../serverUtils';
 import {
   calcShiftHours,
@@ -17,15 +17,17 @@ import {
   parseEuroToCents,
   parseHours,
   toDateKey,
-  toDateKeyInTimeZone,
+  toDateKeyInTimeZone
 } from '../commonUtils';
 import { recalcStatement } from '../statementUtils';
 import { toEntryData } from '../data/entries';
 import Entry from '@/models/Entry';
+import Settings from '@/models/Settings';
 import Statement from '@/models/Statement';
 import { TIME_REGEX } from '@/models/constants/common';
 import { ENTRY_TYPES, ENTRY_TYPES_ENUM, HOURS_MODES } from '@/models/constants/entryTypes';
 import { STATEMENT_STATUSES } from '@/models/constants/statementStatuses';
+import { getEmployers } from '../employers';
 import type { ActionResult, ActionState, EntryData, EntryType } from '../types';
 
 /**
@@ -131,7 +133,11 @@ export async function saveEntry(
     } else {
       const fields = getFields(isFuture);
       await dbConnect();
-      const entry = await Entry.create({ ...fields, ...authQuery });
+      const employers = getEmployers(await Settings.findOne(authQuery).lean());
+      const requestedEmployerId = formData.get('employerId')?.toString() || null;
+      const employerId = requestedEmployerId ?? employers[0]?.id ?? null;
+      if (employerId && !employers.some(({ id }) => id === employerId)) throw new AppError('employerInvalid');
+      const entry = await Entry.create({ ...fields, employerId, ...authQuery });
       data = toEntryData(entry.toObject(), 'unbilled');
     }
 
