@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { enUS, nl } from 'date-fns/locale';
+import { enUS, nl, pt, uk } from 'date-fns/locale';
 import { useLocale } from 'next-intl';
 import type { Locale } from '@/i18n/routing';
 import { fromDateKey } from './commonUtils';
@@ -8,14 +8,16 @@ import type { CalcEntry, DateKey, ShiftTimes } from './types';
 // Shared (client & server) locale-aware formatting.
 // Use useFormatters() in components, getFormatters() (lib/serverUtils.ts) in async Server Components.
 
-const DATE_LOCALES = { en: enUS, nl } as const;
-const NUMBER_LOCALES = { en: 'en-GB', nl: 'nl-NL' } as const;
+const DATE_LOCALES = { en: enUS, nl, uk, pt } as const;
+const NUMBER_LOCALES = { en: 'en-GB', nl: 'nl-NL', uk: 'uk-UA', pt: 'pt-PT' } as const;
 /** Dutch abbreviates weekdays to 2 letters ("di", not date-fns' "din") */
 const localizePattern = (locale: Locale, pattern: string) =>
   locale === 'nl' ? pattern.replace(/(?<!E)EEE(?!E)/, 'EEEEEE') : pattern;
 const UNITS = {
   en: { hour: 'h', breakOf: (minutes: number) => `${minutes} min break` },
   nl: { hour: 'u', breakOf: (minutes: number) => `${minutes} min pauze` },
+  uk: { hour: 'год', breakOf: (minutes: number) => `перерва ${minutes} хв` },
+  pt: { hour: 'h', breakOf: (minutes: number) => `pausa de ${minutes} min` },
 } as const;
 
 export type Formatters = ReturnType<typeof createFormatters>;

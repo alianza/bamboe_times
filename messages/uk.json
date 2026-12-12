@@ -1,0 +1,262 @@
+{
+  "Actions": {
+    "entryAdded": "Запис додано",
+    "entryUpdated": "Запис оновлено",
+    "entryDeleted": "Запис видалено",
+    "settingsSaved": "Налаштування збережено",
+    "entriesAdded": "Додано {count, plural, one {# запис} few {# записи} many {# записів} other {# запису}}",
+    "statusChanged": "{status, select, draft {Звіт повернуто до чернеток} sent {Звіт позначено як надісланий} other {Звіт позначено як оплачений 🎉}}",
+    "noteSaved": "Нотатку збережено"
+  },
+  "Calendar": {
+    "metaTitle": "Календар",
+    "setRatesHint": "Спочатку вкажіть погодинну ставку та відсоток у налаштуваннях, щоб вони підставлялися автоматично.",
+    "day": { "treatmentCount": "{count, plural, one {# процедура} few {# процедури} many {# процедур} other {# процедури}}" },
+    "month": {
+      "today": "Сьогодні",
+      "previousMonth": "Попередній місяць",
+      "nextMonth": "Наступний місяць",
+      "week": "Тиждень {number}",
+      "legend": { "unbilled": "Не у звіті", "draft": "У чернетці звіту", "sent": "Надіслано", "paid": "Оплачено" },
+      "periodTitle": {
+        "current": "{interval, select, weekly {Цей тиждень} biweekly {Ці 2 тижні} other {Цей місяць}}",
+        "last": "{interval, select, weekly {Минулий тиждень} biweekly {Минулі 2 тижні} other {Минулий місяць}}",
+        "next": "{interval, select, weekly {Наступний тиждень} biweekly {Наступні 2 тижні} other {Наступний місяць}}",
+        "other": "{interval, select, weekly {Тиждень} biweekly {2 тижні} other {Місяць}}"
+      },
+      "previousPeriod": "{interval, select, weekly {Попередній тиждень} biweekly {Попередні 2 тижні} other {Попередній місяць}}",
+      "nextPeriod": "{interval, select, weekly {Наступний тиждень} biweekly {Наступні 2 тижні} other {Наступний місяць}}",
+      "hours": "Години",
+      "treatments": "Процедури",
+      "total": "Разом",
+      "noEntries": "Немає записів",
+      "notReported": "{count} не у звіті",
+      "everythingReported": "Усе у звітах",
+      "reportPeriod": "{interval, select, weekly {Скласти звіт за тиждень} biweekly {Скласти звіт за 2 тижні} other {Скласти звіт за місяць}}",
+      "monthSummary": "{month}: {hours} · {count, plural, one {# процедура} few {# процедури} many {# процедур} other {# процедури} } · <b>{total}</b>"
+    },
+    "dayEditor": {
+      "treatment": "Процедура", "hours": "Години", "locked": "Заблоковано: звіт уже надіслано або оплачено",
+      "editEntry": "Редагувати запис", "deleteEntry": "Видалити запис", "deleteTitle": "Видалити запис?",
+      "deleteDescription": "Цю дію не можна скасувати.", "delete": "Видалити", "total": "Разом {amount}",
+      "noEntries": "Записів поки немає", "addEntry": "Додати запис"
+    },
+    "entryForm": {
+      "hours": "Години", "treatment": "Процедура", "duration": "Тривалість", "startEnd": "Початок–кінець",
+      "hoursHint": "Напр. 4, 3,5 або 3:30", "start": "Початок", "end": "Кінець", "breakMinutes": "Перерва (хв)",
+      "removeBreak": "Прибрати перерву", "addBreak": "Додати перерву",
+      "shiftDurationNextDay": "{duration}, закінчення наступного дня",
+      "breakTooLong": "Перерва довша за відпрацьований час",
+      "endBeforeStartHint": "Якщо час завершення раніший за початок, це означає наступний день",
+      "hourlyRate": "Погодинна ставка (€)", "description": "Опис",
+      "descriptionHint": "Напр. ім’я собаки або назва процедури", "descriptionPlaceholder": "Bamboe – повний грумінг",
+      "amount": "Сума (€)", "amountHint": "Скільки заплатив клієнт", "cutPercent": "Ваша частка (%)",
+      "note": "Примітка (необов’язково)", "earns": "Ваш заробіток: <b>{amount}</b>",
+      "cancel": "Скасувати", "save": "Зберегти", "add": "Додати"
+    }
+  },
+  "Landing": {
+    "metaDescription": "Обліковуйте години роботи й комісійні за процедури, перевіряйте заробіток і надсилайте зрозумілі звіти. Спробуйте Bamboe Times без облікового запису.",
+    "nav": { "ariaLabel": "Головна навігація", "howItWorks": "Як це працює", "signIn": "Увійти", "openApp": "Відкрити застосунок" },
+    "hero": {
+      "eyebrow": "Для грумерів і працівників салонів",
+      "title": "Обліковуйте роботу. <highlight>Знайте свій заробіток.</highlight>",
+      "intro": "Оплата погодинна, відсоток від процедур чи обидва варіанти? Bamboe Times перетворить вашу роботу на зрозумілий звіт про заробіток, яким можна поділитися із салоном.",
+      "trySample": "Спробувати демо", "createAccount": "Створити обліковий запис",
+      "noAccountNeeded": "Щоб спробувати демо, обліковий запис не потрібен.",
+      "previewLabel": "Інтерактивний попередній перегляд застосунку", "openCalendar": "Відкрити календар",
+      "signedIn": "Ви увійшли. Продовжуйте з того місця, де зупинилися."
+    },
+    "benefits": {
+      "heading": "Менше паперової роботи після зміни",
+      "paidFaster": { "title": "Отримуйте оплату швидше", "description": "Надсилайте звіт одразу після завершення періоду, не затримуючи оплату через підрахунок годин." },
+      "organized": { "title": "Порядок у справах", "description": "Зберігайте години, процедури та звіти в одному місці. Бачте, що є чернеткою, що надіслано, а що оплачено." },
+      "confident": { "title": "Готуйте рахунки впевнено", "description": "Перевірте кожну зміну, ставку й комісію та загальну суму звіту перед підготовкою рахунку." }
+    },
+    "steps": {
+      "heading": "Як це працює", "intro": "На знімках екрана для комп’ютера показано демонстраційні дані. Натисніть зображення, щоб збільшити його.",
+      "log": { "title": "Записуйте роботу", "description": "Додавайте години або процедури до календаря. Задайте стандартну ставку чи комісію, щоб вони підставлялися автоматично.", "screen": "Календар на комп’ютері", "alt": "Сітка місяця з денним заробітком і кольоровими статусами звітів." },
+      "review": { "title": "Перевіряйте заробіток", "description": "Об’єднайте тиждень, два тижні або місяць у чернетку звіту. Перевірте записи й підраховану суму перед надсиланням.", "screen": "Чернетка звіту про заробіток", "alt": "Чернетка звіту із сумою заробітку, способами поділитися через WhatsApp або PDF та переліком записів." },
+      "share": { "title": "Надсилайте звіт і стежте за оплатою", "description": "Поділіться звітом через WhatsApp або у форматі PDF, а потім позначте його як надісланий чи оплачений.", "screen": "Огляд звітів", "alt": "Список звітів із фільтрами Чернетки, Надіслані й Оплачені та сумою очікуваної оплати." }
+    },
+    "cta": { "heading": "Почніть із наступної зміни", "description": "Запишіть перші години чи процедуру та дізнайтеся свій заробіток.", "createAccount": "Створити обліковий запис", "logShift": "Записати наступну зміну" },
+    "screenshot": { "enlarge": "Збільшити знімок екрана: {screen}" },
+    "sample": {
+      "title": "Тиждень у салоні", "badge": "Демо-дані", "tabsLabel": "Демо-екрани", "calendarTab": "Календар", "reportTab": "Звіт",
+      "week": "Тиждень {number}", "noEntries": "Немає записів", "hoursAtRate": "{hours} за ставкою {rate}/год",
+      "treatmentCut": "Процедура грумінгу · {percent}% від {gross}", "sampleWeek": "Демонстраційний тиждень",
+      "viewReport": "Переглянути звіт", "hours": "Години", "treatments": "Процедури", "total": "Разом",
+      "earningsReport": "Звіт про заробіток", "reportStatus": "Статус звіту:", "hoursPay": "Оплата за години",
+      "hoursPayDetail": "{hours} за ставкою {rate} за годину", "treatmentCommission": "Комісія за процедури",
+      "treatmentCommissionDetail": "{percent}% від {gross} за процедури", "totalEarnings": "Загальний заробіток",
+      "stagesLabel": "Етапи звіту", "markSent": "Позначити як надісланий", "markPaid": "Позначити як оплачений", "resetReport": "Скинути звіт"
+    }
+  },
+  "Auth": {
+    "login": {
+      "metaTitle": "Вхід", "description": "Обліковуйте години й процедури та звітуйте про заробіток.",
+      "noAccount": "Ще немає облікового запису?", "signUp": "Зареєструватися",
+      "trySample": "Спробувати демо без входу", "or": "або", "continueWithGoogle": "Продовжити з Google",
+      "devOnly": "Лише для локальної розробки", "devEmail": "Електронна пошта розробника", "devLogin": "Вхід розробника",
+      "errors": { "oauthAccountNotLinked": "Для цієї адреси вже є обліковий запис із паролем. Увійдіть за допомогою пароля.", "accessDenied": "Доступ заборонено.", "generic": "Не вдалося увійти. Спробуйте ще раз." }
+    },
+    "signup": { "metaTitle": "Реєстрація", "title": "Створити обліковий запис", "description": "Зареєструйтеся за допомогою електронної пошти й пароля.", "haveAccount": "Вже маєте обліковий запис?", "signIn": "Увійти" },
+    "forgotPassword": { "metaTitle": "Забули пароль", "title": "Забули пароль", "description": "Введіть адресу електронної пошти, і ми надішлемо посилання для створення нового пароля.", "backToSignIn": "Назад до входу" },
+    "resetPassword": { "metaTitle": "Створити новий пароль", "title": "Створити новий пароль", "description": "Після збереження ви одразу увійдете.", "invalidLink": "Посилання недійсне або термін його дії минув.", "requestNewLink": "Запросити нове посилання", "backToSignIn": "Назад до входу" },
+    "form": {
+      "name": "Ім’я", "email": "Електронна пошта", "password": "Пароль", "repeatPassword": "Повторіть пароль",
+      "newPassword": "Новий пароль", "repeatNewPassword": "Повторіть новий пароль", "passwordHint": "Щонайменше {min} символів",
+      "forgotPassword": "Забули пароль?", "signIn": "Увійти", "createAccount": "Створити обліковий запис",
+      "savePasswordAndSignIn": "Зберегти пароль і ввійти", "sendResetLink": "Надіслати посилання для скидання", "checkEmail": "Перевірте пошту"
+    }
+  },
+  "Metadata": { "description": "Обліковуйте робочі години й процедури та звітуйте про заробіток роботодавцю." },
+  "Common": {
+    "statementStatus": { "unbilled": "Не у звіті", "draft": "Чернетка", "sent": "Надіслано", "paid": "Оплачено" },
+    "reportInterval": { "weekly": "Щотижня", "biweekly": "Кожні 2 тижні", "monthly": "Щомісяця" },
+    "reportPeriodName": { "weekly": "тиждень", "biweekly": "2 тижні", "monthly": "місяць" },
+    "themeColor": { "teal": "Бірюзовий", "blue": "Синій", "violet": "Фіолетовий", "rose": "Рожевий", "orange": "Помаранчевий", "green": "Зелений" }
+  },
+  "ReportText": {
+    "title": "Звіт про роботу", "titleWithName": "Звіт про роботу – {name}", "period": "Період: {period}",
+    "hours": "Години", "treatments": "Процедури", "treatment": "Процедура",
+    "hoursSubtotal": "Проміжний підсумок: {hours} = {amount}",
+    "treatmentsSubtotal": "Проміжний підсумок: {count, plural, one {# процедура} few {# процедури} many {# процедур} other {# процедури}}, валова сума {gross} = {amount}",
+    "total": "Разом: {amount}"
+  },
+  "ResetEmail": {
+    "sent": "Якщо для адреси {email} є обліковий запис, ви отримаєте лист із посиланням для створення нового пароля.",
+    "subject": "Скиньте пароль Bamboe Times",
+    "greeting": "Вітаємо, {name}!",
+    "openLink": "Відкрийте це посилання, щоб створити новий пароль:",
+    "linkText": "Створити новий пароль для Bamboe Times",
+    "validity": "Посилання дійсне протягом 1 години. Не ви надсилали запит? Тоді просто проігноруйте цей лист."
+  },
+  "RangePicker": { "presets": { "lastWeek": "Минулий тиждень", "thisWeek": "Цей тиждень", "last2Weeks": "Минулі 2 тижні", "last2WeekPeriod": "Минулий період у 2 тижні", "thisMonth": "Цей місяць", "lastMonth": "Минулий місяць" } },
+  "Nav": {
+    "calendar": "Календар", "newReport": "Новий звіт", "reports": "Звіти", "settings": "Налаштування",
+    "userMenu": { "account": "Обліковий запис", "signedIn": "Ви увійшли", "theme": "Тема", "light": "Світла", "dark": "Темна", "system": "Системна", "signOut": "Вийти", "homePage": "Головна сторінка" }
+  },
+  "Settings": {
+    "metaTitle": "Налаштування", "title": "Налаштування",
+    "description": "Ваші ставки використовуються за замовчуванням для нових записів. Зміни не впливають на наявні записи.",
+    "language": { "title": "Мова", "description": "Мова застосунку. Ваш вибір збережеться на цьому пристрої." },
+    "form": {
+      "earnings": "Заробіток", "hourlyRate": "Погодинна ставка (€)", "hourlyRateHint": "Для нових записів годин",
+      "defaultCut": "Стандартна частка (%)", "defaultCutHint": "Ваша частка від суми за процедуру",
+      "reports": "Звіти", "displayName": "Ваше ім’я", "displayNameHint": "Відображається у надісланих звітах",
+      "employerName": "Ім’я роботодавця", "employerPhone": "Номер WhatsApp роботодавця",
+      "employerPhoneHint": "Напр. 06 12345678 або +31 6 12345678", "reportInterval": "Період звіту",
+      "reportIntervalHint": "Як часто ви надсилаєте звіт і просите оплату", "weekStartsOn": "Початок тижня",
+      "appearance": "Вигляд", "themeColor": "Основний колір теми",
+      "themeColorHint": "Змінює кнопки та інші основні акценти", "save": "Зберегти налаштування"
+    }
+  },
+  "NotFound": {
+    "title": "Не знайдено", "description": "Ця сторінка або звіт більше не існує. Можливо, їх видалили.",
+    "allReports": "Усі звіти", "goToCalendar": "До календаря", "pageTitle": "Сторінку не знайдено",
+    "pageDescription": "Такої сторінки не існує.", "goHome": "До Bamboe Times"
+  },
+  "RouteError": {
+    "title": "Сталася помилка", "description": "Не вдалося завантажити сторінку. Перевірте з’єднання та спробуйте ще раз.",
+    "errorCode": "Код помилки: {digest}", "retry": "Спробувати ще раз", "goToCalendar": "До календаря"
+  },
+  "UI": {
+    "language": "Мова", "confirm": "Підтвердити", "cancel": "Скасувати", "close": "Закрити",
+    "closeToast": "Закрити сповіщення", "notifications": "Сповіщення",
+    "loading": { "calendar": "Завантаження календаря", "form": "Завантаження форми", "reports": "Завантаження звітів", "report": "Завантаження звіту", "reportPeriod": "Завантаження періоду звіту" }
+  },
+  "Errors": {
+    "somethingWentWrong": "Сталася помилка", "invalidValue": "Недійсне значення для поля {field}",
+    "authError": "Помилка автентифікації. Увійдіть і спробуйте ще раз.",
+    "notWholeCents": "Суми мають бути цілим числом центів", "dateRequired": "Вкажіть дату",
+    "invalidDateValue": "«{value}» — недійсна дата", "invalidEntryTypeValue": "«{value}» — недійсний тип запису",
+    "entryTypeRequired": "Вкажіть тип запису", "hoursMin": "Кількість годин має бути більшою за 0",
+    "hoursMax": "Не можна працювати понад 24 години на день", "hourlyRateNegative": "Погодинна ставка не може бути від’ємною",
+    "invalidStartTimeValue": "«{value}» — недійсний час початку", "invalidEndTimeValue": "«{value}» — недійсний час завершення",
+    "breakNegative": "Тривалість перерви не може бути від’ємною", "breakNotWhole": "Перерва має бути вказана цілою кількістю хвилин",
+    "descriptionTooLong": "Опис задовгий", "amountNegative": "Сума не може бути від’ємною",
+    "cutMin": "Частка має бути не меншою за 0%", "cutMax": "Частка не може перевищувати 100%",
+    "noteTooLong": "Примітка задовга", "hoursRequired": "Вкажіть кількість годин",
+    "hourlyRateRequired": "Вкажіть погодинну ставку", "shiftTimesRequired": "Вкажіть час початку й завершення",
+    "amountRequired": "Вкажіть суму", "cutRequired": "Вкажіть відсоток частки",
+    "invalidStatusValue": "«{value}» — недійсний статус", "periodOrder": "Початок періоду має передувати його завершенню",
+    "invalidPhoneValue": "«{value}» — недійсний номер телефону", "invalidWeekStartValue": "«{value}» — недійсний день початку тижня",
+    "invalidReportIntervalValue": "«{value}» — недійсний період звіту", "invalidThemeColorValue": "«{value}» — недійсний колір теми",
+    "entryLocked": "Цей запис належить до звіту, який уже {status, select, sent {надіслано} paid {оплачено} other {{status}}}. Поверніть звіт до чернеток, щоб відредагувати запис.",
+    "shiftTimesInvalid": "Введіть час початку й завершення, наприклад 09:00 і 13:30",
+    "breakInvalid": "Введіть тривалість перерви цілою кількістю хвилин",
+    "breakTooLong": "Перерва довша за відпрацьований час", "entryTypeInvalid": "Недійсний тип запису",
+    "dateInvalid": "Недійсна дата", "hoursInvalid": "Введіть кількість годин, наприклад 4 або 3:30",
+    "hourlyRateInvalid": "Введіть дійсну погодинну ставку, наприклад 15,50",
+    "amountInvalid": "Введіть дійсну суму, наприклад 45 або 45,50",
+    "cutInvalid": "Введіть дійсний відсоток частки, наприклад 50",
+    "themeColorInvalid": "Виберіть дійсний колір теми", "entryNotFound": "Запис не знайдено",
+    "statementNotFound": "Звіт не знайдено", "periodInvalid": "Виберіть дійсний період",
+    "noUnreportedEntries": "За цей період немає записів, які ще не потрапили до звіту",
+    "onlyDraftsChangeable": "Змінювати можна лише чернетки звітів",
+    "onlyDraftsDeletable": "Видаляти можна лише чернетки звітів",
+    "statusTransition": "{from, select, draft {Чернетку звіту} sent {Надісланий звіт} other {Оплачений звіт}} не можна позначити як {to, select, draft {чернетку} sent {надісланий} other {оплачений}}",
+    "invalidEmail": "Введіть дійсну адресу електронної пошти", "wrongCredentials": "Неправильна адреса пошти або пароль",
+    "emailTaken": "Обліковий запис із цією адресою вже існує. Увійдіть або скористайтеся функцією «Забули пароль», щоб створити пароль.",
+    "emailFailed": "Не вдалося надіслати лист. Спробуйте пізніше.",
+    "resetLinkInvalid": "Посилання недійсне або термін його дії минув. Запросіть нове.",
+    "accountGone": "Цей обліковий запис більше не існує",
+    "passwordTooShort": "Пароль має містити щонайменше {min} символів",
+    "passwordTooLong": "Пароль не може бути довшим за {max} символів",
+    "passwordMismatch": "Паролі не збігаються"
+  },
+  "Statements": {
+    "metaTitle": "Звіти", "detailMetaTitle": "Звіт",
+    "list": {
+      "title": "Звіти", "newReport": "Новий звіт", "awaitingPayment": "Очікують оплати",
+      "sentReports": "{count, plural, one {# надісланий звіт} few {# надіслані звіти} many {# надісланих звітів} other {# надісланого звіту}}",
+      "notSentYet": "Ще не надіслано", "drafts": "{count, plural, one {# чернетка} few {# чернетки} many {# чернеток} other {# чернетки}}",
+      "filterLabel": "Фільтрувати за статусом", "all": "Усі", "filterWithCount": "{label} ({count})",
+      "treatments": "{count, plural, one {# процедура} few {# процедури} many {# процедур} other {# процедури}}", "empty": "Звітів поки немає."
+    },
+    "detail": {
+      "allReports": "Усі звіти", "created": "Створено {date}", "sent": "надіслано {date}", "paid": "оплачено {date}",
+      "sendTo": "Надіслати: {name}", "yourEmployer": "вашому роботодавцю",
+      "locked": "Записи цього звіту заблоковано. Поверніть його до чернеток, щоб редагувати записи.",
+      "entries": "Записи", "note": "Примітка", "noteDescription": "Буде додано до PDF"
+    },
+    "table": { "date": "Дата", "details": "Подробиці", "earned": "Зароблено", "treatment": "Процедура", "hours": "Години: {hours}", "treatments": "Процедури: {count} (валова сума {gross})", "total": "Разом" },
+    "noteForm": { "placeholder": "Напр. оплачено готівкою або примітка для роботодавця", "label": "Примітка", "save": "Зберегти примітку" },
+    "create": { "button": "Створити звіт" },
+    "share": {
+      "didYouSend": "Ви надіслали звіт?", "markAsSent": "Позначити як надісланий", "copied": "Звіт скопійовано",
+      "copyFailed": "Не вдалося скопіювати звіт", "shareFailed": "Не вдалося поділитися звітом",
+      "pdfFailed": "Не вдалося створити PDF", "pdfTitle": "Звіт про роботу", "fileName": "звіт-про-роботу-{from}-{to}.pdf",
+      "sharePdf": "Поділитися PDF", "copyText": "Скопіювати текст", "share": "Поділитися"
+    },
+    "statusActions": {
+      "markAsSent": "Позначити як надісланий", "deleteDraftTitle": "Видалити цю чернетку?",
+      "deleteDraftDescription": "Записи залишаться в календарі, і їх можна буде додати до нового звіту.",
+      "delete": "Видалити", "deleteDraft": "Видалити чернетку", "markAsPaidTitle": "Позначити як оплачений?",
+      "markAsPaidDescription": "Ви отримали {amount} за цей період?", "markAsPaidConfirm": "Так, позначити як оплачений",
+      "markAsPaid": "Позначити як оплачений", "backToDraft": "Повернути до чернеток",
+      "markAsNotPaidTitle": "Позначити як неоплачений?",
+      "markAsNotPaidDescription": "Звіт повернеться до статусу надісланого, наче оплату ще не отримано.",
+      "markAsNotPaid": "Позначити як неоплачений"
+    },
+    "sync": {
+      "notice": "{count, plural, one {У цьому періоді є # новий запис, якого ще немає у звіті.} few {У цьому періоді є # нові записи, яких ще немає у звіті.} many {У цьому періоді є # нових записів, яких ще немає у звіті.} other {У цьому періоді є # нового запису, якого ще немає у звіті.}}",
+      "add": "Додати до звіту"
+    },
+    "pdf": {
+      "title": "Звіт про роботу", "documentTitle": "Звіт про роботу {from} - {to}", "for": "Для: {name}",
+      "period": "Період: {period}", "hours": "Години", "treatments": "Процедури", "treatment": "Процедура",
+      "date": "Дата", "hoursTimesRate": "Години × ставка", "treatmentAmountCut": "Процедура (сума × частка)",
+      "amount": "Сума", "subtotal": "Проміжний підсумок",
+      "treatmentsSubtotal": "{count, plural, one {# процедура} few {# процедури} many {# процедур} other {# процедури}}, валова сума {gross}",
+      "total": "Разом", "note": "Примітка"
+    }
+  },
+  "Reports": {
+    "metaTitle": "Новий звіт", "title": "Новий звіт",
+    "description": "Виберіть період. До звіту буде додано всі записи за цей період, які ще не звітувалися.",
+    "preview": "Попередній перегляд", "empty": "За цей період немає незвітованих записів.",
+    "rangePicker": { "custom": "Власний", "cancel": "Скасувати", "apply": "Застосувати", "selectPeriod": "Виберіть період для звіту" }
+  }
+}

@@ -25,6 +25,8 @@ import nl from '@/messages/nl.json';
 
 const f = getFormattersFor('en');
 const fNl = getFormattersFor('nl');
+const fUk = getFormattersFor('uk');
+const fPt = getFormattersFor('pt');
 
 describe('Money', () => {
   it.each`
@@ -38,6 +40,13 @@ describe('Money', () => {
 
   it('formats money in Dutch', () => {
     expect(fNl.cents(123456).replace(/\s/g, ' ')).toBe('€ 1.234,56');
+  });
+
+  it('formats money, numbers and hours in Ukrainian and Portuguese', () => {
+    expect(fUk.cents(123456).replace(/\s/g, ' ')).toBe('1 234,56 EUR');
+    expect(fUk.hours(3.5)).toBe('3,5 год');
+    expect(fPt.cents(123456).replace(/\s/g, ' ')).toBe('1234,56 €');
+    expect(fPt.hours(3.5)).toBe('3,5 h');
   });
 
   it.each`
@@ -260,6 +269,11 @@ describe('Dates', () => {
 
   it('formats periods in Dutch', () => {
     expect(fNl.period('2026-12-01', '2026-12-07')).toBe('di 1 dec. – ma 7 dec. 2026');
+  });
+
+  it('formats dates in Ukrainian and Portuguese', () => {
+    expect(fUk.dateKey('2026-12-08')).toBe('вів 8 груд.');
+    expect(fPt.dateKey('2026-12-08')).toBe('ter 8 dez');
   });
 });
 

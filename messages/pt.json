@@ -1,0 +1,262 @@
+{
+  "Actions": {
+    "entryAdded": "Registo adicionado",
+    "entryUpdated": "Registo atualizado",
+    "entryDeleted": "Registo eliminado",
+    "settingsSaved": "Definições guardadas",
+    "entriesAdded": "{count, plural, one {# registo adicionado} other {# registos adicionados}}",
+    "statusChanged": "{status, select, draft {Relatório revertido para rascunho} sent {Relatório marcado como enviado} other {Relatório marcado como pago 🎉}}",
+    "noteSaved": "Nota guardada"
+  },
+  "Calendar": {
+    "metaTitle": "Calendário",
+    "setRatesHint": "Defina primeiro o valor por hora e a percentagem nas definições para que sejam preenchidos automaticamente.",
+    "day": { "treatmentCount": "{count, plural, one {# tratamento} other {# tratamentos}}" },
+    "month": {
+      "today": "Hoje",
+      "previousMonth": "Mês anterior",
+      "nextMonth": "Mês seguinte",
+      "week": "Semana {number}",
+      "legend": { "unbilled": "Não comunicado", "draft": "Em rascunho", "sent": "Enviado", "paid": "Pago" },
+      "periodTitle": {
+        "current": "{interval, select, weekly {Esta semana} biweekly {Estas 2 semanas} other {Este mês}}",
+        "last": "{interval, select, weekly {Semana passada} biweekly {Estas 2 semanas anteriores} other {Mês passado}}",
+        "next": "{interval, select, weekly {Próxima semana} biweekly {Próximas 2 semanas} other {Próximo mês}}",
+        "other": "{interval, select, weekly {Semana} biweekly {2 semanas} other {Mês}}"
+      },
+      "previousPeriod": "{interval, select, weekly {Semana anterior} biweekly {2 semanas anteriores} other {Mês anterior}}",
+      "nextPeriod": "{interval, select, weekly {Próxima semana} biweekly {Próximas 2 semanas} other {Próximo mês}}",
+      "hours": "Horas",
+      "treatments": "Tratamentos",
+      "total": "Total",
+      "noEntries": "Sem registos",
+      "notReported": "{count} por comunicar",
+      "everythingReported": "Tudo comunicado",
+      "reportPeriod": "{interval, select, weekly {Comunicar semana} biweekly {Comunicar 2 semanas} other {Comunicar mês}}",
+      "monthSummary": "{month}: {hours} · {count, plural, one {# tratamento} other {# tratamentos}} · <b>{total}</b>"
+    },
+    "dayEditor": {
+      "treatment": "Tratamento", "hours": "Horas", "locked": "Bloqueado: já enviado ou pago",
+      "editEntry": "Editar registo", "deleteEntry": "Eliminar registo", "deleteTitle": "Eliminar registo?",
+      "deleteDescription": "Não é possível anular esta ação.", "delete": "Eliminar", "total": "Total {amount}",
+      "noEntries": "Ainda sem registos", "addEntry": "Adicionar registo"
+    },
+    "entryForm": {
+      "hours": "Horas", "treatment": "Tratamento", "duration": "Duração", "startEnd": "Início–fim",
+      "hoursHint": "Ex.: 4, 3,5 ou 3:30", "start": "Início", "end": "Fim", "breakMinutes": "Pausa (min)",
+      "removeBreak": "Remover pausa", "addBreak": "Adicionar pausa",
+      "shiftDurationNextDay": "{duration}, termina no dia seguinte",
+      "breakTooLong": "A pausa é superior ao tempo trabalhado",
+      "endBeforeStartHint": "Uma hora de fim anterior à hora de início significa o dia seguinte",
+      "hourlyRate": "Valor por hora (€)", "description": "Descrição",
+      "descriptionHint": "Ex.: o nome do cão ou o tratamento", "descriptionPlaceholder": "Bamboe – tosquia completa",
+      "amount": "Valor (€)", "amountHint": "Quanto pagou o cliente", "cutPercent": "A sua percentagem (%)",
+      "note": "Nota (opcional)", "earns": "Recebe <b>{amount}</b>",
+      "cancel": "Cancelar", "save": "Guardar", "add": "Adicionar"
+    }
+  },
+  "Landing": {
+    "metaDescription": "Registe as horas no salão e as comissões dos tratamentos, consulte os seus ganhos e envie relatórios claros. Experimente o Bamboe Times sem criar uma conta.",
+    "nav": { "ariaLabel": "Navegação principal", "howItWorks": "Como funciona", "signIn": "Iniciar sessão", "openApp": "Abrir aplicação" },
+    "hero": {
+      "eyebrow": "Para tosquiadores e profissionais de salão",
+      "title": "Registe o seu trabalho. <highlight>Saiba quanto ganhou.</highlight>",
+      "intro": "Recebe à hora, ganha uma percentagem dos tratamentos ou ambos? O Bamboe Times transforma o seu trabalho num relatório claro de ganhos para partilhar com o salão.",
+      "trySample": "Experimentar demonstração", "createAccount": "Criar conta",
+      "noAccountNeeded": "Não precisa de uma conta para experimentar a demonstração.",
+      "previewLabel": "Pré-visualização interativa da aplicação", "openCalendar": "Abrir o seu calendário",
+      "signedIn": "Tem sessão iniciada. Continue de onde ficou."
+    },
+    "benefits": {
+      "heading": "Menos tarefas administrativas no fim do turno",
+      "paidFaster": { "title": "Receba mais depressa", "description": "Envie um relatório claro assim que o período terminar, sem atrasar o pagamento enquanto soma as horas." },
+      "organized": { "title": "Mantenha tudo organizado", "description": "Guarde horas, tratamentos e relatórios num só lugar. Veja o que está em rascunho, o que enviou e o que foi pago." },
+      "confident": { "title": "Prepare faturas com confiança", "description": "Confirme cada turno, valor e comissão e compare-os com o total do relatório antes de preparar a fatura." }
+    },
+    "steps": {
+      "heading": "Como funciona", "intro": "Estas capturas de ecrã para computador usam dados de demonstração. Selecione uma imagem para a ampliar.",
+      "log": { "title": "Registe o seu trabalho", "description": "Adicione horas ou tratamentos ao calendário. Defina o valor por hora ou a comissão habitual para preenchimento automático.", "screen": "Calendário no computador", "alt": "Grelha mensal com ganhos diários e estados dos relatórios a cores." },
+      "review": { "title": "Consulte os seus ganhos", "description": "Agrupe uma semana, duas semanas ou um mês num relatório em rascunho. Confira os registos e o total calculado antes de partilhar.", "screen": "Relatório de ganhos em rascunho", "alt": "Relatório em rascunho com o valor ganho, opções de partilha por WhatsApp e PDF e uma lista detalhada de registos." },
+      "share": { "title": "Partilhe e acompanhe pagamentos", "description": "Partilhe o relatório por WhatsApp ou em PDF e marque-o como enviado ou pago para saber o que precisa de acompanhamento.", "screen": "Resumo dos relatórios", "alt": "Lista de relatórios com filtros Rascunho, Enviado e Pago e um total por receber." }
+    },
+    "cta": { "heading": "Comece no próximo turno", "description": "Registe as primeiras horas ou um tratamento e veja quanto ganhou.", "createAccount": "Criar conta", "logShift": "Registar o próximo turno" },
+    "screenshot": { "enlarge": "Ampliar captura de ecrã: {screen}" },
+    "sample": {
+      "title": "Uma semana no salão", "badge": "Dados de demonstração", "tabsLabel": "Ecrãs de demonstração", "calendarTab": "Calendário", "reportTab": "Relatório",
+      "week": "Semana {number}", "noEntries": "Sem registos", "hoursAtRate": "{hours} a {rate}/h",
+      "treatmentCut": "Tratamento de tosquia · {percent}% de {gross}", "sampleWeek": "Semana de demonstração",
+      "viewReport": "Ver relatório", "hours": "Horas", "treatments": "Tratamentos", "total": "Total",
+      "earningsReport": "Relatório de ganhos", "reportStatus": "Estado do relatório:", "hoursPay": "Pagamento das horas",
+      "hoursPayDetail": "{hours} a {rate} por hora", "treatmentCommission": "Comissão dos tratamentos",
+      "treatmentCommissionDetail": "{percent}% de {gross} em tratamentos", "totalEarnings": "Ganhos totais",
+      "stagesLabel": "Etapas do relatório", "markSent": "Marcar como enviado", "markPaid": "Marcar como pago", "resetReport": "Repor relatório"
+    }
+  },
+  "Auth": {
+    "login": {
+      "metaTitle": "Iniciar sessão", "description": "Registe as suas horas e tratamentos e comunique os seus ganhos.",
+      "noAccount": "Ainda não tem conta?", "signUp": "Criar conta",
+      "trySample": "Experimentar demonstração sem iniciar sessão", "or": "ou", "continueWithGoogle": "Continuar com Google",
+      "devOnly": "Apenas para desenvolvimento local", "devEmail": "E-mail de desenvolvimento", "devLogin": "Início de sessão de desenvolvimento",
+      "errors": { "oauthAccountNotLinked": "Já existe uma conta com palavra-passe para este e-mail. Inicie sessão com a sua palavra-passe.", "accessDenied": "Acesso negado.", "generic": "O início de sessão falhou. Tente novamente." }
+    },
+    "signup": { "metaTitle": "Criar conta", "title": "Criar uma conta", "description": "Registe-se com o seu endereço de e-mail e uma palavra-passe.", "haveAccount": "Já tem uma conta?", "signIn": "Iniciar sessão" },
+    "forgotPassword": { "metaTitle": "Esqueceu-se da palavra-passe", "title": "Esqueceu-se da palavra-passe", "description": "Introduza o seu endereço de e-mail e enviaremos uma ligação para criar uma nova palavra-passe.", "backToSignIn": "Voltar ao início de sessão" },
+    "resetPassword": { "metaTitle": "Criar nova palavra-passe", "title": "Criar nova palavra-passe", "description": "A sessão será iniciada assim que guardar.", "invalidLink": "Esta ligação é inválida ou expirou.", "requestNewLink": "Pedir uma nova ligação", "backToSignIn": "Voltar ao início de sessão" },
+    "form": {
+      "name": "Nome", "email": "E-mail", "password": "Palavra-passe", "repeatPassword": "Repetir palavra-passe",
+      "newPassword": "Nova palavra-passe", "repeatNewPassword": "Repetir nova palavra-passe", "passwordHint": "Pelo menos {min} caracteres",
+      "forgotPassword": "Esqueceu-se da palavra-passe?", "signIn": "Iniciar sessão", "createAccount": "Criar conta",
+      "savePasswordAndSignIn": "Guardar palavra-passe e iniciar sessão", "sendResetLink": "Enviar ligação de reposição", "checkEmail": "Verifique o seu e-mail"
+    }
+  },
+  "Metadata": { "description": "Registe as horas de trabalho e os tratamentos e comunique os seus ganhos ao empregador." },
+  "Common": {
+    "statementStatus": { "unbilled": "Não comunicado", "draft": "Rascunho", "sent": "Enviado", "paid": "Pago" },
+    "reportInterval": { "weekly": "Todas as semanas", "biweekly": "A cada 2 semanas", "monthly": "Todos os meses" },
+    "reportPeriodName": { "weekly": "semana", "biweekly": "2 semanas", "monthly": "mês" },
+    "themeColor": { "teal": "Verde-azulado", "blue": "Azul", "violet": "Violeta", "rose": "Rosa", "orange": "Laranja", "green": "Verde" }
+  },
+  "ReportText": {
+    "title": "Relatório de trabalho", "titleWithName": "Relatório de trabalho – {name}", "period": "Período: {period}",
+    "hours": "Horas", "treatments": "Tratamentos", "treatment": "Tratamento",
+    "hoursSubtotal": "Subtotal: {hours} = {amount}",
+    "treatmentsSubtotal": "Subtotal: {count, plural, one {# tratamento} other {# tratamentos}}, {gross} brutos = {amount}",
+    "total": "Total: {amount}"
+  },
+  "ResetEmail": {
+    "sent": "Se existir uma conta para {email}, receberá um e-mail com uma ligação para escolher uma nova palavra-passe.",
+    "subject": "Reponha a palavra-passe do Bamboe Times",
+    "greeting": "Olá, {name},",
+    "openLink": "Abra esta ligação para escolher uma nova palavra-passe:",
+    "linkText": "Escolher uma nova palavra-passe para o Bamboe Times",
+    "validity": "A ligação é válida durante 1 hora. Não pediu esta alteração? Pode ignorar este e-mail."
+  },
+  "RangePicker": { "presets": { "lastWeek": "Semana passada", "thisWeek": "Esta semana", "last2Weeks": "Últimas 2 semanas", "last2WeekPeriod": "Último período de 2 semanas", "thisMonth": "Este mês", "lastMonth": "Mês passado" } },
+  "Nav": {
+    "calendar": "Calendário", "newReport": "Novo relatório", "reports": "Relatórios", "settings": "Definições",
+    "userMenu": { "account": "Conta", "signedIn": "Sessão iniciada", "theme": "Tema", "light": "Claro", "dark": "Escuro", "system": "Sistema", "signOut": "Terminar sessão", "homePage": "Página inicial" }
+  },
+  "Settings": {
+    "metaTitle": "Definições", "title": "Definições",
+    "description": "Os seus valores são usados por predefinição nos novos registos. Alterá-los não afeta os registos existentes.",
+    "language": { "title": "Idioma", "description": "Idioma da aplicação. A sua escolha fica guardada neste dispositivo." },
+    "form": {
+      "earnings": "Ganhos", "hourlyRate": "Valor por hora (€)", "hourlyRateHint": "Usado nos novos registos de horas",
+      "defaultCut": "Percentagem predefinida (%)", "defaultCutHint": "A sua parte do valor do tratamento",
+      "reports": "Relatórios", "displayName": "O seu nome", "displayNameHint": "Apresentado nos relatórios que envia",
+      "employerName": "Nome do empregador", "employerPhone": "Número de WhatsApp do empregador",
+      "employerPhoneHint": "Ex.: 06 12345678 ou +31 6 12345678", "reportInterval": "Período do relatório",
+      "reportIntervalHint": "Com que frequência envia um relatório e pede o pagamento", "weekStartsOn": "A semana começa em",
+      "appearance": "Aspeto", "themeColor": "Cor principal do tema",
+      "themeColorHint": "Altera os botões e outros elementos principais", "save": "Guardar definições"
+    }
+  },
+  "NotFound": {
+    "title": "Não encontrado", "description": "Esta página ou relatório já não existe. Pode ter sido eliminado.",
+    "allReports": "Todos os relatórios", "goToCalendar": "Ir para o calendário", "pageTitle": "Página não encontrada",
+    "pageDescription": "Esta página não existe.", "goHome": "Ir para Bamboe Times"
+  },
+  "RouteError": {
+    "title": "Algo correu mal", "description": "Não foi possível carregar esta página. Verifique a ligação e tente novamente.",
+    "errorCode": "Código do erro: {digest}", "retry": "Tentar novamente", "goToCalendar": "Ir para o calendário"
+  },
+  "UI": {
+    "language": "Idioma", "confirm": "Confirmar", "cancel": "Cancelar", "close": "Fechar",
+    "closeToast": "Fechar notificação", "notifications": "Notificações",
+    "loading": { "calendar": "A carregar calendário", "form": "A carregar formulário", "reports": "A carregar relatórios", "report": "A carregar relatório", "reportPeriod": "A carregar período do relatório" }
+  },
+  "Errors": {
+    "somethingWentWrong": "Algo correu mal", "invalidValue": "Valor inválido para {field}",
+    "authError": "Erro de autenticação. Inicie sessão e tente novamente.",
+    "notWholeCents": "Os valores têm de corresponder a um número inteiro de cêntimos", "dateRequired": "A data é obrigatória",
+    "invalidDateValue": "«{value}» não é uma data válida", "invalidEntryTypeValue": "«{value}» não é um tipo de registo válido",
+    "entryTypeRequired": "O tipo de registo é obrigatório", "hoursMin": "As horas têm de ser superiores a 0",
+    "hoursMax": "Não pode trabalhar mais de 24 horas por dia", "hourlyRateNegative": "O valor por hora não pode ser negativo",
+    "invalidStartTimeValue": "«{value}» não é uma hora de início válida", "invalidEndTimeValue": "«{value}» não é uma hora de fim válida",
+    "breakNegative": "A pausa não pode ser negativa", "breakNotWhole": "A pausa tem de ser um número inteiro de minutos",
+    "descriptionTooLong": "A descrição é demasiado longa", "amountNegative": "O valor não pode ser negativo",
+    "cutMin": "A percentagem tem de ser, no mínimo, 0%", "cutMax": "A percentagem não pode ultrapassar 100%",
+    "noteTooLong": "A nota é demasiado longa", "hoursRequired": "As horas são obrigatórias",
+    "hourlyRateRequired": "O valor por hora é obrigatório", "shiftTimesRequired": "As horas de início e de fim são obrigatórias",
+    "amountRequired": "O valor é obrigatório", "cutRequired": "A percentagem é obrigatória",
+    "invalidStatusValue": "«{value}» não é um estado válido", "periodOrder": "O início do período tem de ser anterior ao fim",
+    "invalidPhoneValue": "«{value}» não é um número de telefone válido", "invalidWeekStartValue": "«{value}» não é um dia de início da semana válido",
+    "invalidReportIntervalValue": "«{value}» não é um intervalo de relatório válido", "invalidThemeColorValue": "«{value}» não é uma cor de tema válida",
+    "entryLocked": "Este registo pertence a um relatório que já foi {status, select, sent {enviado} paid {pago} other {{status}}}. Reverta o relatório para rascunho para editar o registo.",
+    "shiftTimesInvalid": "Introduza as horas de início e de fim, por exemplo, 09:00 e 13:30",
+    "breakInvalid": "Introduza a pausa em minutos inteiros",
+    "breakTooLong": "A pausa é superior ao tempo trabalhado", "entryTypeInvalid": "Tipo de registo inválido",
+    "dateInvalid": "Data inválida", "hoursInvalid": "Introduza o número de horas, por exemplo, 4 ou 3:30",
+    "hourlyRateInvalid": "Introduza um valor por hora válido, por exemplo, 15,50",
+    "amountInvalid": "Introduza um valor válido, por exemplo, 45 ou 45,50",
+    "cutInvalid": "Introduza uma percentagem válida, por exemplo, 50",
+    "themeColorInvalid": "Selecione uma cor de tema válida", "entryNotFound": "Registo não encontrado",
+    "statementNotFound": "Relatório não encontrado", "periodInvalid": "Selecione um período válido",
+    "noUnreportedEntries": "Não há registos por comunicar neste período",
+    "onlyDraftsChangeable": "Só é possível alterar relatórios em rascunho",
+    "onlyDraftsDeletable": "Só é possível eliminar relatórios em rascunho",
+    "statusTransition": "{from, select, draft {Um relatório em rascunho} sent {Um relatório enviado} other {Um relatório pago}} não pode ser marcado como {to, select, draft {rascunho} sent {enviado} other {pago}}",
+    "invalidEmail": "Introduza um endereço de e-mail válido", "wrongCredentials": "E-mail ou palavra-passe incorretos",
+    "emailTaken": "Já existe uma conta com este e-mail. Inicie sessão ou use «Esqueceu-se da palavra-passe?» para definir uma palavra-passe.",
+    "emailFailed": "Não foi possível enviar o e-mail. Tente novamente mais tarde.",
+    "resetLinkInvalid": "Esta ligação é inválida ou expirou. Peça uma nova.",
+    "accountGone": "Esta conta já não existe",
+    "passwordTooShort": "A palavra-passe tem de ter pelo menos {min} caracteres",
+    "passwordTooLong": "A palavra-passe não pode ter mais de {max} caracteres",
+    "passwordMismatch": "As palavras-passe não coincidem"
+  },
+  "Statements": {
+    "metaTitle": "Relatórios", "detailMetaTitle": "Relatório",
+    "list": {
+      "title": "Relatórios", "newReport": "Novo relatório", "awaitingPayment": "A aguardar pagamento",
+      "sentReports": "{count, plural, one {# relatório enviado} other {# relatórios enviados}}",
+      "notSentYet": "Ainda não enviado", "drafts": "{count, plural, one {# rascunho} other {# rascunhos}}",
+      "filterLabel": "Filtrar por estado", "all": "Todos", "filterWithCount": "{label} ({count})",
+      "treatments": "{count, plural, one {# tratamento} other {# tratamentos}}", "empty": "Ainda não há relatórios."
+    },
+    "detail": {
+      "allReports": "Todos os relatórios", "created": "Criado em {date}", "sent": "enviado em {date}", "paid": "pago em {date}",
+      "sendTo": "Enviar para {name}", "yourEmployer": "o seu empregador",
+      "locked": "Os registos deste relatório estão bloqueados. Reverta-o para rascunho para os editar.",
+      "entries": "Registos", "note": "Nota", "noteDescription": "Adicionada ao PDF"
+    },
+    "table": { "date": "Data", "details": "Detalhes", "earned": "Ganho", "treatment": "Tratamento", "hours": "Horas: {hours}", "treatments": "Tratamentos: {count} ({gross} brutos)", "total": "Total" },
+    "noteForm": { "placeholder": "Ex.: pago em dinheiro ou uma nota para o empregador", "label": "Nota", "save": "Guardar nota" },
+    "create": { "button": "Criar relatório" },
+    "share": {
+      "didYouSend": "Enviou o relatório?", "markAsSent": "Marcar como enviado", "copied": "Relatório copiado",
+      "copyFailed": "Não foi possível copiar o relatório", "shareFailed": "Não foi possível partilhar o relatório",
+      "pdfFailed": "Não foi possível criar o PDF", "pdfTitle": "Relatório de trabalho", "fileName": "relatorio-de-trabalho-{from}-{to}.pdf",
+      "sharePdf": "Partilhar PDF", "copyText": "Copiar texto", "share": "Partilhar"
+    },
+    "statusActions": {
+      "markAsSent": "Marcar como enviado", "deleteDraftTitle": "Eliminar este rascunho?",
+      "deleteDraftDescription": "Os registos permanecem no calendário e podem ser adicionados a um novo relatório.",
+      "delete": "Eliminar", "deleteDraft": "Eliminar rascunho", "markAsPaidTitle": "Marcar como pago?",
+      "markAsPaidDescription": "Recebeu {amount} por este período?", "markAsPaidConfirm": "Sim, marcar como pago",
+      "markAsPaid": "Marcar como pago", "backToDraft": "Voltar ao rascunho",
+      "markAsNotPaidTitle": "Marcar como não pago?",
+      "markAsNotPaidDescription": "O relatório volta ao estado enviado, como se ainda não tivesse recebido o pagamento.",
+      "markAsNotPaid": "Marcar como não pago"
+    },
+    "sync": {
+      "notice": "{count, plural, one {Há # novo registo neste período que ainda não está no relatório.} other {Há # novos registos neste período que ainda não estão no relatório.}}",
+      "add": "Adicionar ao relatório"
+    },
+    "pdf": {
+      "title": "Relatório de trabalho", "documentTitle": "Relatório de trabalho {from} - {to}", "for": "Para: {name}",
+      "period": "Período: {period}", "hours": "Horas", "treatments": "Tratamentos", "treatment": "Tratamento",
+      "date": "Data", "hoursTimesRate": "Horas × valor", "treatmentAmountCut": "Tratamento (valor × percentagem)",
+      "amount": "Valor", "subtotal": "Subtotal",
+      "treatmentsSubtotal": "{count, plural, one {# tratamento} other {# tratamentos}}, {gross} brutos",
+      "total": "Total", "note": "Nota"
+    }
+  },
+  "Reports": {
+    "metaTitle": "Novo relatório", "title": "Novo relatório",
+    "description": "Escolha um período. Todos os registos desse período que ainda não foram comunicados serão adicionados ao relatório.",
+    "preview": "Pré-visualização", "empty": "Não há registos por comunicar neste período.",
+    "rangePicker": { "custom": "Personalizado", "cancel": "Cancelar", "apply": "Aplicar", "selectPeriod": "Selecione um período para comunicar" }
+  }
+}

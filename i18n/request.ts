@@ -10,10 +10,24 @@ import { routing } from './routing';
 export default getRequestConfig(async ({ locale }) => {
   const requested = locale ?? (await rootLocale());
   const resolved = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
+  const messages = (await import(`../messages/${resolved}.json`)).default;
+  const fallback = resolved === routing.defaultLocale ? {} : (await import('../messages/en.json')).default;
 
   return {
     locale: resolved,
-    messages: (await import(`../messages/${resolved}.json`)).default,
+    messages: mergeMessages(fallback, messages),
     timeZone: 'Europe/Amsterdam',
   };
 });
+
+function mergeMessages(fallback: Record<string, unknown>, messages: Record<string, unknown>) {
+  const merged: Record<string, unknown> = { ...fallback };
+  for (const [key, value] of Object.entries(messages)) {
+    const base = fallback[key];
+    merged[key] =
+      value && typeof value === 'object' && !Array.isArray(value) && base && typeof base === 'object' && !Array.isArray(base)
+        ? mergeMessages(base as Record<string, unknown>, value as Record<string, unknown>)
+        : value;
+  }
+  return merged;
+}
