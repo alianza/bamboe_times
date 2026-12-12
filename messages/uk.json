@@ -14,6 +14,8 @@
     "day": { "treatmentCount": "{count, plural, one {# процедура} few {# процедури} many {# процедур} other {# процедури}}" },
     "month": {
       "today": "Сьогодні",
+      "allEmployers": "Усі роботодавці",
+      "employerFilter": "Фільтр за роботодавцем",
       "previousMonth": "Попередній місяць",
       "nextMonth": "Наступний місяць",
       "week": "Тиждень {number}",
@@ -42,6 +44,7 @@
       "noEntries": "Записів поки немає", "addEntry": "Додати запис"
     },
     "entryForm": {
+      "employer": "Роботодавець",
       "hours": "Години", "treatment": "Процедура", "duration": "Тривалість", "startEnd": "Початок–кінець",
       "hoursHint": "Напр. 4, 3,5 або 3:30", "start": "Початок", "end": "Кінець", "breakMinutes": "Перерва (хв)",
       "removeBreak": "Прибрати перерву", "addBreak": "Додати перерву",
@@ -145,8 +148,9 @@
       "earnings": "Заробіток", "hourlyRate": "Погодинна ставка (€)", "hourlyRateHint": "Для нових записів годин",
       "defaultCut": "Стандартна частка (%)", "defaultCutHint": "Ваша частка від суми за процедуру",
       "reports": "Звіти", "displayName": "Ваше ім’я", "displayNameHint": "Відображається у надісланих звітах",
-      "employerName": "Ім’я роботодавця", "employerPhone": "Номер WhatsApp роботодавця",
-      "employerPhoneHint": "Напр. 06 12345678 або +31 6 12345678", "reportInterval": "Період звіту",
+      "employers": "Роботодавці", "employerName": "Роботодавець {number}", "employerPhone": "Номер WhatsApp",
+      "employerPhoneHint": "Напр. 06 12345678 або +31 6 12345678", "addEmployer": "Додати роботодавця",
+      "removeEmployer": "Видалити {name}", "reportInterval": "Період звіту",
       "reportIntervalHint": "Як часто ви надсилаєте звіт і просите оплату", "weekStartsOn": "Початок тижня",
       "appearance": "Вигляд", "themeColor": "Основний колір теми",
       "themeColorHint": "Змінює кнопки та інші основні акценти", "save": "Зберегти налаштування"
@@ -193,6 +197,9 @@
     "cutInvalid": "Введіть дійсний відсоток частки, наприклад 50",
     "themeColorInvalid": "Виберіть дійсний колір теми", "entryNotFound": "Запис не знайдено",
     "statementNotFound": "Звіт не знайдено", "periodInvalid": "Виберіть дійсний період",
+    "employerNameRequired": "Укажіть ім’я кожного роботодавця",
+    "employerInvalid": "Виберіть дійсного роботодавця", "employersInvalid": "Список роботодавців недійсний",
+    "employerInUse": "Не можна видалити роботодавця, для якого є записи",
     "noUnreportedEntries": "За цей період немає записів, які ще не потрапили до звіту",
     "onlyDraftsChangeable": "Змінювати можна лише чернетки звітів",
     "onlyDraftsDeletable": "Видаляти можна лише чернетки звітів",
@@ -212,7 +219,8 @@
       "title": "Звіти", "newReport": "Новий звіт", "awaitingPayment": "Очікують оплати",
       "sentReports": "{count, plural, one {# надісланий звіт} few {# надіслані звіти} many {# надісланих звітів} other {# надісланого звіту}}",
       "notSentYet": "Ще не надіслано", "drafts": "{count, plural, one {# чернетка} few {# чернетки} many {# чернеток} other {# чернетки}}",
-      "filterLabel": "Фільтрувати за статусом", "all": "Усі", "filterWithCount": "{label} ({count})",
+      "filterLabel": "Фільтрувати за статусом", "employerFilterLabel": "Фільтрувати за роботодавцем",
+      "allEmployers": "Усі роботодавці", "all": "Усі", "filterWithCount": "{label} ({count})",
       "treatments": "{count, plural, one {# процедура} few {# процедури} many {# процедур} other {# процедури}}", "empty": "Звітів поки немає."
     },
     "detail": {
@@ -257,6 +265,7 @@
     "metaTitle": "Новий звіт", "title": "Новий звіт",
     "description": "Виберіть період. До звіту буде додано всі записи за цей період, які ще не звітувалися.",
     "preview": "Попередній перегляд", "empty": "За цей період немає незвітованих записів.",
+    "employerLabel": "Роботодавець",
     "rangePicker": { "custom": "Власний", "cancel": "Скасувати", "apply": "Застосувати", "selectPeriod": "Виберіть період для звіту" }
   }
 }

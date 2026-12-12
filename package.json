@@ -23,6 +23,7 @@
     "lucide-react": "^1.89.0",
     "mongodb": "7.9.1",
     "mongoose": "^9.13.2",
+    "nanoid": "^5.1.16",
     "next": "16.5.1",
     "next-auth": "^5.0.0-beta.32",
     "next-intl": "^4.17.1",

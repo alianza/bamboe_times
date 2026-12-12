@@ -11,14 +11,24 @@ import StatusBadge from '@/appComponents/common/StatusBadge';
 import { STATEMENT_STATUSES_ENUM } from '@/models/constants/statementStatuses';
 import { countStatementsByStatus, getStatements, isStatementStatus } from '@/lib/data/statements';
 import { getFormatters } from '@/lib/serverUtils';
+import { getSettings } from '@/lib/data/settings';
 import { StatementsSkeleton } from '@/appComponents/common/PageSkeletons';
+import type { StatementStatus } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Statements');
   return { title: t('metaTitle') };
 }
 
-type StatementsSearchParams = Promise<{ status?: string }>;
+type StatementsSearchParams = Promise<{ status?: string; employer?: string }>;
+
+function statementsHref(status?: StatementStatus, employerId?: string) {
+  const query = new URLSearchParams();
+  if (status) query.set('status', status);
+  if (employerId) query.set('employer', employerId);
+  const search = query.toString();
+  return `/statements${search ? `?${search}` : ''}`;
+}
 
 function SummaryCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
@@ -35,19 +45,29 @@ function SummaryCard({ label, value, sub }: { label: string; value: string; sub:
 async function StatementsSection({ searchParams }: { searchParams: StatementsSearchParams }) {
   const params = await searchParams;
   const status = isStatementStatus(params.status) ? params.status : undefined;
-  const [statements, counts] = await Promise.all([getStatements(status), countStatementsByStatus()]);
-  const [t, tStatus, f] = await Promise.all([
+  const [settings, t, tStatus, f] = await Promise.all([
+    getSettings(),
     getTranslations('Statements.list'),
     getTranslations('Common.statementStatus'),
     getFormatters(),
   ]);
+  const employerId = settings.employers.some(({ id }) => id === params.employer) ? params.employer : undefined;
+  const firstEmployerId = settings.employers[0]?.id;
+  const [statements, counts] = await Promise.all([
+    getStatements(status, employerId, firstEmployerId),
+    countStatementsByStatus(employerId, firstEmployerId),
+  ]);
   const filters = [
-    { label: t('all'), href: '/statements', active: !status },
+    { label: t('all'), href: statementsHref(undefined, employerId), active: !status },
     ...STATEMENT_STATUSES_ENUM.map((value) => ({
       label: t('filterWithCount', { label: tStatus(value), count: counts[value].count }),
-      href: `/statements?status=${value}`,
+      href: statementsHref(value, employerId),
       active: status === value,
     })),
+  ];
+  const employerFilters = [
+    { id: null, label: t('allEmployers') },
+    ...settings.employers.map(({ id, name }) => ({ id, label: name })),
   ];
 
   return (
@@ -77,6 +97,24 @@ async function StatementsSection({ searchParams }: { searchParams: StatementsSea
           </Link>
         ))}
       </nav>
+      {settings.employers.length > 0 && (
+        <nav className="flex gap-1 overflow-x-auto" aria-label={t('employerFilterLabel')}>
+          {employerFilters.map(({ id, label }) => {
+            const active = id === (employerId ?? null);
+            return (
+              <Link
+                key={id ?? 'all'}
+                href={statementsHref(status, id ?? undefined)}
+                prefetch
+                className={buttonVariants({ variant: active ? 'secondary' : 'ghost', size: 'sm' })}
+                aria-current={active ? 'page' : undefined}
+              >
+                <PendingLabel>{label}</PendingLabel>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
       {statements.length ? (
         <ul className="flex flex-col gap-2">
           {statements.map((statement) => (
@@ -89,6 +127,8 @@ async function StatementsSection({ searchParams }: { searchParams: StatementsSea
                   <p className="truncate font-medium"> {f.period(statement.periodStart, statement.periodEnd)}</p>
                   <p className="text-xs text-muted-foreground">
                     {[
+                      settings.employers.find(({ id }) => id === statement.employerId)?.name ??
+                        (!statement.employerId ? settings.employers[0]?.name : null),
                       statement.totals.totalHours > 0 && f.hours(statement.totals.totalHours),
                       statement.totals.treatmentCount > 0 &&
                         t('treatments', { count: statement.totals.treatmentCount }),

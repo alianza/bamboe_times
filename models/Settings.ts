@@ -1,18 +1,17 @@
-import { model, models, Schema, type Model } from 'mongoose';
+import { model, type Model, models, Schema } from 'mongoose';
 import { AUTH_ERROR_MESSAGE, integerValidator } from './constants/common';
 import { REPORT_INTERVALS_ENUM } from './constants/reportIntervals';
 import { SETTINGS_DEFAULTS } from './constants/settingsDefaults';
-import { THEME_COLOR_ENUM } from './constants/themeColors';
-import type { ReportInterval } from '@/lib/types';
 import type { ThemeColor } from './constants/themeColors';
+import { THEME_COLOR_ENUM } from './constants/themeColors';
+import type { EmployerData, ReportInterval } from '@/lib/types';
 
 export interface ISettings {
   userId: string;
   displayName: string;
   hourlyRateCents: number;
   defaultCutPercent: number;
-  employerName: string;
-  employerPhone: string;
+  employers: EmployerData[];
   weekStartsOn: 0 | 1;
   reportInterval: ReportInterval;
   themeColor: ThemeColor;
@@ -33,12 +32,21 @@ const SettingsSchema = new Schema<ISettings>(
       max: [100, 'cutMax'],
       default: SETTINGS_DEFAULTS.defaultCutPercent,
     },
-    employerName: { type: String, trim: true, maxlength: 100, default: SETTINGS_DEFAULTS.employerName },
-    employerPhone: {
-      type: String,
-      trim: true,
-      match: [/^\+?[\d\s\-()]*$/, 'invalidPhoneValue'],
-      default: SETTINGS_DEFAULTS.employerPhone,
+    employers: {
+      type: [
+        {
+          _id: false,
+          id: { type: String, required: true },
+          name: { type: String, trim: true, maxlength: 100, required: true },
+          phone: {
+            type: String,
+            trim: true,
+            match: [/^\+?[\d\s\-()]*$/, 'invalidPhoneValue'],
+            default: '',
+          },
+        },
+      ],
+      default: [],
     },
     weekStartsOn: {
       type: Number,

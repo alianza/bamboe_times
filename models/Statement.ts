@@ -1,4 +1,4 @@
-import { model, models, Schema, type Model } from 'mongoose';
+import { model, type Model, models, Schema } from 'mongoose';
 import { AUTH_ERROR_MESSAGE, DATE_KEY_REGEX } from './constants/common';
 import { STATEMENT_STATUSES, STATEMENT_STATUSES_ENUM } from './constants/statementStatuses';
 import type { StatementStatus, Totals } from '@/lib/types';
@@ -7,6 +7,7 @@ export interface IStatement {
   userId: string;
   periodStart: string;
   periodEnd: string;
+  employerId?: string | null;
   totals: Totals;
   status: StatementStatus;
   sentAt?: Date | null;
@@ -32,6 +33,7 @@ const StatementSchema = new Schema<IStatement>(
   {
     periodStart: { type: String, required: true, match: [DATE_KEY_REGEX, 'invalidDateValue'] },
     periodEnd: { type: String, required: true, match: [DATE_KEY_REGEX, 'invalidDateValue'] },
+    employerId: { type: String, default: null },
     totals: { type: TotalsSchema, required: true },
     status: {
       type: String,

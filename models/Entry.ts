@@ -1,4 +1,4 @@
-import { model, models, Schema, type Model, type Types } from 'mongoose';
+import { model, type Model, models, Schema, type Types } from 'mongoose';
 import { AUTH_ERROR_MESSAGE, DATE_KEY_REGEX, integerValidator, TIME_REGEX } from './constants/common';
 import { ENTRY_TYPES, ENTRY_TYPES_ENUM } from './constants/entryTypes';
 import type { EntryType } from '@/lib/types';
@@ -7,6 +7,7 @@ export interface IEntry {
   userId: string;
   date: string;
   type: EntryType;
+  employerId?: string | null;
   hours?: number | null;
   hourlyRateCents?: number | null;
   startTime?: string | null;
@@ -32,6 +33,7 @@ const EntrySchema = new Schema<IEntry>(
       enum: { values: ENTRY_TYPES_ENUM, message: 'invalidEntryTypeValue' },
       required: [true, 'entryTypeRequired'],
     },
+    employerId: { type: String, default: null },
     hours: {
       type: Number,
       min: [0.01, 'hoursMin'],
@@ -60,6 +62,7 @@ const EntrySchema = new Schema<IEntry>(
 );
 
 EntrySchema.index({ userId: 1, date: 1 });
+EntrySchema.index({ userId: 1, employerId: 1, date: 1 });
 EntrySchema.index({ userId: 1, statementId: 1 });
 
 // Each entry type requires its own fields; fields of the other type are cleared

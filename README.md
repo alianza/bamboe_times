@@ -16,6 +16,8 @@ in both the sample and the app, unless reduced motion is enabled.
   you can leave the end time blank until you know it. On the scheduled day or later, fill in the actual times or
   duration and select **Mark as worked** to log it.
 - **Reports**: `Draft` → `Sent` → `Paid` (and back). Entries in a sent or paid report are locked.
+- **Employers**: add multiple employers in settings, assign entries to them, and filter the calendar by one employer or all.
+  The selected employer is kept in the calendar URL; the last-used employer for new entries is remembered on this device.
 - **Calendar legend**: hover over a status or select it to see what it means.
 - **Report period**: weekly, every 2 weeks or monthly (settings). Used for the calendar summary and the suggested
   period of a new report: the oldest finished period with unreported entries. Two-week periods follow a fixed

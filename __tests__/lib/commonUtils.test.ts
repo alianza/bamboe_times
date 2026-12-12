@@ -4,18 +4,18 @@ import {
   calcEntryEarnings,
   calcShiftHours,
   calcTotals,
-  getMonthGrid,
-  getWeekNumber,
-  getRangePresets,
   getDefaultReportPeriod,
+  getMonthGrid,
   getPeriod,
   getPeriodsInRange,
-  shiftPeriod,
+  getRangePresets,
+  getWeekNumber,
   normalizePhone,
   parseDecimal,
   parseEuroToCents,
   parseHours,
   shiftMonth,
+  shiftPeriod,
 } from '@/lib/commonUtils';
 import { getFormattersFor } from '@/lib/formatters';
 import type { CalcEntry } from '@/lib/types';
@@ -309,7 +309,7 @@ describe('Sharing', () => {
       },
     ];
     const text = buildReportText({
-      settings: { displayName: 'Lisa', employerName: 'Salon' },
+      settings: { displayName: 'Lisa' },
       periodStart: '2026-12-01',
       periodEnd: '2026-12-07',
       entries,
@@ -337,7 +337,7 @@ describe('Sharing', () => {
     );
 
     const dutch = buildReportText({
-      settings: { displayName: 'Lisa', employerName: 'Salon' },
+      settings: { displayName: 'Lisa' },
       periodStart: '2026-12-01',
       periodEnd: '2026-12-07',
       entries,

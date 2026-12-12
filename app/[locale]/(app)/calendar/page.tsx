@@ -17,13 +17,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('metaTitle') };
 }
 
-type CalendarSearchParams = Promise<{ month?: string }>;
+type CalendarSearchParams = Promise<{ month?: string; employer?: string }>;
 
 async function CalendarSection({ searchParams }: { searchParams: CalendarSearchParams }) {
-  const { month } = await searchParams;
+  const { month, employer } = await searchParams;
   if (!isMonthKey(month)) await io();
   const monthKey = isMonthKey(month) ? month : format(new Date(), MONTH_KEY_FORMAT);
   const settings = await getSettings();
+  const selectedEmployerId =
+    employer === 'all' ? 'all' : settings.employers.some(({ id }) => id === employer) ? employer! : 'all';
   const { reportInterval: interval, weekStartsOn } = settings;
   const weeks = getMonthGrid(monthKey, weekStartsOn);
 
@@ -34,7 +36,10 @@ async function CalendarSection({ searchParams }: { searchParams: CalendarSearchP
 
   const from = [weeks[0][0], periods[0].from].sort()[0];
   const to = [weeks.at(-1)!.at(-1)!, periods.at(-1)!.to].sort()[1];
-  const entries = await getEntriesInRange(from, to);
+  const entries = await getEntriesInRange(from, to, {
+    employerId: selectedEmployerId === 'all' ? undefined : selectedEmployerId,
+    unassignedEmployerId: settings.employers[0]?.id,
+  });
   const t = await getTranslations('Calendar');
 
   return (
@@ -55,6 +60,7 @@ async function CalendarSection({ searchParams }: { searchParams: CalendarSearchP
         periods={periods}
         entries={entries}
         settings={settings}
+        selectedEmployerId={selectedEmployerId}
       />
     </div>
   );

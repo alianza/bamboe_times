@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import RangePicker from '@/appComponents/statements/RangePicker';
 import EntriesTable from '@/appComponents/statements/EntriesTable';
 import CreateStatementForm from '@/appComponents/statements/CreateStatementForm';
+import EmployerPicker from '@/appComponents/statements/EmployerPicker';
 import { getSettings } from '@/lib/data/settings';
 import { getEntriesInRange, getOldestUnbilledDate } from '@/lib/data/entries';
 import { calcTotals, getDefaultReportPeriod, isDateKey } from '@/lib/commonUtils';
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('metaTitle') };
 }
 
-type NewReportSearchParams = Promise<{ from?: string; to?: string }>;
+type NewReportSearchParams = Promise<{ from?: string; to?: string; employer?: string }>;
 
 async function NewReportSection({ searchParams }: { searchParams: NewReportSearchParams }) {
   const params = await searchParams;
@@ -25,11 +26,22 @@ async function NewReportSection({ searchParams }: { searchParams: NewReportSearc
   const custom = isDateKey(params.from) && isDateKey(params.to) ? [params.from, params.to].sort() : null;
   if (!custom) await io();
   const settings = await getSettings();
+  const employerId = settings.employers.some(({ id }) => id === params.employer)
+    ? params.employer!
+    : (settings.employers[0]?.id ?? null);
   const { reportInterval: interval, weekStartsOn } = settings;
   const { from, to } = custom
     ? { from: custom[0], to: custom[1] }
-    : getDefaultReportPeriod(new Date(), { interval, weekStartsOn }, await getOldestUnbilledDate());
-  const entries = await getEntriesInRange(from, to, { unbilledOnly: true });
+    : getDefaultReportPeriod(
+        new Date(),
+        { interval, weekStartsOn },
+        await getOldestUnbilledDate(employerId, settings.employers[0]?.id),
+      );
+  const entries = await getEntriesInRange(from, to, {
+    unbilledOnly: true,
+    employerId,
+    unassignedEmployerId: settings.employers[0]?.id,
+  });
   const t = await getTranslations('Reports');
   const f = await getFormatters();
 
@@ -40,8 +52,16 @@ async function NewReportSection({ searchParams }: { searchParams: NewReportSearc
           <CardTitle>{t('title')}</CardTitle>
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
-        <CardContent>
-          <RangePicker key={`${from}-${to}`} from={from} to={to} weekStartsOn={weekStartsOn} interval={interval} />
+        <CardContent className="flex flex-col gap-5">
+          <EmployerPicker employers={settings.employers} employerId={employerId} from={from} to={to} />
+          <RangePicker
+            key={`${from}-${to}`}
+            from={from}
+            to={to}
+            employerId={employerId}
+            weekStartsOn={weekStartsOn}
+            interval={interval}
+          />
         </CardContent>
       </Card>
       <Card>
@@ -58,7 +78,7 @@ async function NewReportSection({ searchParams }: { searchParams: NewReportSearc
         </CardContent>
         {entries.length > 0 && (
           <CardFooter>
-            <CreateStatementForm from={from} to={to} />
+            <CreateStatementForm from={from} to={to} employerId={employerId} />
           </CardFooter>
         )}
       </Card>

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { ClockIcon, PlusIcon, ScissorsIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import FormField from '@/appComponents/common/FormField';
@@ -20,6 +21,7 @@ import {
   parseHours,
 } from '@/lib/commonUtils';
 import { useFormatters } from '@/lib/formatters';
+import { saveLastEmployerPreference } from '@/lib/employerPreference';
 import { ENTRY_TYPES, HOURS_MODES } from '@/models/constants/entryTypes';
 import type { DateKey, EntryData, EntryType, SettingsData } from '@/lib/types';
 
@@ -29,17 +31,21 @@ type EntryFormProps = {
   date: DateKey;
   today: DateKey | null;
   settings: SettingsData;
+  defaultEmployerId: string | null;
   /** The entry to edit, or undefined to add a new one */
   entry?: EntryData;
-  onSaved: () => void;
+  onSaved: (employerId?: string | null) => void;
   onCancel: () => void;
 };
 
-function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFormProps) {
+function EntryForm({ date, today, settings, defaultEmployerId, entry, onSaved, onCancel }: EntryFormProps) {
   const t = useTranslations('Calendar.entryForm');
   const f = useFormatters();
   const [state, formAction, isPending] = useActionState(saveEntry, null);
-  useActionToast(state, onSaved);
+  useActionToast(state, (data) => {
+    if (data?.employerId) saveLastEmployerPreference(data.employerId);
+    onSaved(data?.employerId);
+  });
 
   const [type, setType] = useState<EntryType>(entry?.type ?? ENTRY_TYPES.hours);
   const [hoursMode, setHoursMode] = useState<HoursMode>(entry?.startTime ? HOURS_MODES.times : HOURS_MODES.duration);
@@ -55,6 +61,12 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
   const [amount, setAmount] = useState(centsToInput(entry?.amountCents));
   const [cutPercent, setCutPercent] = useState(String(entry?.cutPercent ?? settings.defaultCutPercent));
   const [confirmDraft, setConfirmDraft] = useState(false);
+  const [employerId, setEmployerId] = useState(
+    entry?.employerId ?? defaultEmployerId ?? settings.employers[0]?.id ?? '',
+  );
+  const entryEmployer =
+    settings.employers.find(({ id }) => id === entry?.employerId) ??
+    (entry?.employerId == null ? settings.employers[0] : undefined);
 
   const isDraft = entry ? entry.status === 'planned' : today !== null && date > today;
   const canConfirm = entry?.status === 'planned' && today !== null && date <= today;
@@ -93,6 +105,32 @@ function EntryForm({ date, today, settings, entry, onSaved, onCancel }: EntryFor
       <input type="hidden" name="date" value={date} />
       <input type="hidden" name="timeZone" value={Intl.DateTimeFormat().resolvedOptions().timeZone} />
       <input type="hidden" name="type" value={type} />
+      {!entry && employerId && <input type="hidden" name="employerId" value={employerId} />}
+
+      {settings.employers.length > 0 && (
+        <FormField id="employerId" label={t('employer')}>
+          {entry ? (
+            <Input id="employerId" value={entryEmployer?.name ?? ''} readOnly />
+          ) : (
+            <Select
+              items={settings.employers.map(({ id, name }) => ({ value: id, label: name }))}
+              value={employerId}
+              onValueChange={(value) => value && setEmployerId(value)}
+            >
+              <SelectTrigger id="employerId" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {settings.employers.map(({ id, name }) => (
+                  <SelectItem key={id} value={id}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
+      )}
 
       <Tabs value={type} onValueChange={(value) => setType(value as EntryType)}>
         <TabsList className="w-full">

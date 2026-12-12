@@ -4,6 +4,7 @@
 // Uses the app's Mongoose models, so the data goes through the same validation, defaults and hooks as real data.
 import mongoose, { type HydratedDocument } from 'mongoose';
 import { addDays, startOfWeek } from 'date-fns';
+import { nanoid } from 'nanoid';
 import dbConnect from '@/lib/dbConnect';
 import { calcShiftHours, calcTotals, toDateKey } from '@/lib/commonUtils';
 import Entry, { type IEntry } from '@/models/Entry';
@@ -96,7 +97,7 @@ async function main() {
       displayName: 'Demo Groomer',
       hourlyRateCents: 1500,
       defaultCutPercent: 50,
-      employerName: 'Glamour Pets',
+      employers: [{ id: nanoid(), name: 'Glamour Pets', phone: '' }],
     }));
   const rate = settings.hourlyRateCents || 1500;
   const cut = settings.defaultCutPercent || 50;
