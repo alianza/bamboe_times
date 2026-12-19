@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ClockIcon, PlusIcon, ScissorsIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,15 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import FormField from '@/appComponents/common/FormField';
 import SubmitButton from '@/appComponents/common/SubmitButton';
 import { useActionToast } from '@/lib/customHooks';
@@ -61,6 +70,10 @@ function EntryForm({ date, today, settings, defaultEmployerId, entry, onSaved, o
   const [amount, setAmount] = useState(centsToInput(entry?.amountCents));
   const [cutPercent, setCutPercent] = useState(String(entry?.cutPercent ?? settings.defaultCutPercent));
   const [confirmDraft, setConfirmDraft] = useState(false);
+  const [markWorkedPromptOpen, setMarkWorkedPromptOpen] = useState(false);
+  const [submitAfterPrompt, setSubmitAfterPrompt] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const skipMarkWorkedPromptRef = useRef(false);
   const [employerId, setEmployerId] = useState(
     entry?.employerId ?? defaultEmployerId ?? settings.employers[0]?.id ?? '',
   );
@@ -72,6 +85,7 @@ function EntryForm({ date, today, settings, defaultEmployerId, entry, onSaved, o
   const canConfirm = entry?.status === 'planned' && today !== null && date <= today;
   const willConfirm = canConfirm && confirmDraft;
   const endRequired = !isDraft || willConfirm;
+  const wasOpenShiftDraft = entry?.status === 'planned' && entry.type === ENTRY_TYPES.hours && !entry.endTime;
   const saveLabel = entry ? t('save') : t('add');
   const submitLabel = willConfirm ? t('confirmEntry') : isDraft ? t(entry ? 'saveDraft' : 'addDraft') : saveLabel;
 
@@ -91,6 +105,22 @@ function EntryForm({ date, today, settings, defaultEmployerId, entry, onSaved, o
     setBreakMinutes('');
   };
 
+  const handleEndTimeChange = (value: string) => {
+    if (!value) setConfirmDraft(false);
+    setEndTime(value);
+  };
+
+  useEffect(() => {
+    if (!submitAfterPrompt || !confirmDraft) return;
+    skipMarkWorkedPromptRef.current = true;
+    formRef.current?.requestSubmit();
+  }, [confirmDraft, submitAfterPrompt]);
+
+  const submitDraft = () => {
+    skipMarkWorkedPromptRef.current = true;
+    formRef.current?.requestSubmit();
+  };
+
   const preview = calcEntryEarnings({
     type,
     hours: hoursMode === HOURS_MODES.times ? shiftHours : durationHours,
@@ -100,7 +130,29 @@ function EntryForm({ date, today, settings, defaultEmployerId, entry, onSaved, o
   });
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form
+      ref={formRef}
+      action={formAction}
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        if (skipMarkWorkedPromptRef.current) {
+          skipMarkWorkedPromptRef.current = false;
+          setSubmitAfterPrompt(false);
+          return;
+        }
+        if (
+          canConfirm &&
+          wasOpenShiftDraft &&
+          type === ENTRY_TYPES.hours &&
+          hoursMode === HOURS_MODES.times &&
+          endTime &&
+          !confirmDraft
+        ) {
+          event.preventDefault();
+          setMarkWorkedPromptOpen(true);
+        }
+      }}
+    >
       {entry && <input type="hidden" name="id" value={entry.id} />}
       <input type="hidden" name="date" value={date} />
       <input type="hidden" name="timeZone" value={Intl.DateTimeFormat().resolvedOptions().timeZone} />
@@ -187,7 +239,7 @@ function EntryForm({ date, today, settings, defaultEmployerId, entry, onSaved, o
                   name="endTime"
                   type="time"
                   value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
+                  onChange={(e) => handleEndTimeChange(e.target.value)}
                   required={endRequired}
                 />
               </FormField>
@@ -299,15 +351,17 @@ function EntryForm({ date, today, settings, defaultEmployerId, entry, onSaved, o
       </FormField>
 
       {isDraft && (
-        <div className="space-y-1 rounded-lg border p-3 text-sm">
+        <div
+          className={`space-y-1 rounded-lg border p-3 text-sm ${canConfirm ? 'border-primary/50 bg-primary/5' : ''}`}
+        >
           {canConfirm && (
-            <label className="flex items-center gap-2 font-medium">
+            <label className="flex cursor-pointer items-center gap-3 font-semibold text-foreground">
               <input
                 type="checkbox"
                 name="confirmDraft"
                 checked={confirmDraft}
                 onChange={(event) => setConfirmDraft(event.target.checked)}
-                className="size-4 accent-primary"
+                className="size-5 accent-primary"
               />
               {t('markAsWorked')}
             </label>
@@ -315,6 +369,28 @@ function EntryForm({ date, today, settings, defaultEmployerId, entry, onSaved, o
           <p className="text-muted-foreground">{canConfirm ? t('confirmDraftHint') : t('draftHint')}</p>
         </div>
       )}
+
+      <AlertDialog open={markWorkedPromptOpen} onOpenChange={setMarkWorkedPromptOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('markWorkedPromptTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('markWorkedPromptDescription')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={submitDraft}>{t('keepDraft')}</AlertDialogCancel>
+            <Button
+              type="button"
+              onClick={() => {
+                setConfirmDraft(true);
+                setSubmitAfterPrompt(true);
+                setMarkWorkedPromptOpen(false);
+              }}
+            >
+              {t('markAsWorked')}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">

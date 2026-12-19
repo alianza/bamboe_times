@@ -142,6 +142,24 @@ async function main() {
     if (!dayEntries.length) dayEntries.push({ ...base, type: ENTRY_TYPES.hours, hours: 6, hourlyRateCents: rate });
     entries.push(...dayEntries.map((data) => markSeed(new Entry(data))));
   }
+  const todayBase = { userId, date: toDateKey(today), createdAt: today, updatedAt: today, isDraft: true };
+  const todayDrafts: Partial<IEntry>[] = [
+    {
+      ...todayBase,
+      type: ENTRY_TYPES.hours,
+      startTime: '09:00',
+      hourlyRateCents: rate,
+    },
+    {
+      ...todayBase,
+      type: ENTRY_TYPES.treatment,
+      description: 'Full groom',
+      amountCents: 8000,
+      cutPercent: cut,
+    },
+  ];
+  entries.push(...todayDrafts.map((data) => markSeed(new Entry(data))));
+
   // Validates every entry (including the pre-validate hooks); timestamps are disabled to keep the backdated ones
   await Entry.insertMany(entries, { timestamps: false });
 

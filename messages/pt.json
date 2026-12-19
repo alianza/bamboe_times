@@ -51,10 +51,18 @@
       "shiftDurationNextDay": "{duration}, termina no dia seguinte",
       "breakTooLong": "A pausa é superior ao tempo trabalhado",
       "endBeforeStartHint": "Uma hora de fim anterior à hora de início significa o dia seguinte",
+      "endTimeUnknownHint": "Deixe a hora de fim em branco se ainda não a souber.",
       "hourlyRate": "Valor por hora (€)", "description": "Descrição",
       "descriptionHint": "Ex.: o nome do cão ou o tratamento", "descriptionPlaceholder": "Bamboe – tosquia completa",
       "amount": "Valor (€)", "amountHint": "Quanto pagou o cliente", "cutPercent": "A sua percentagem (%)",
       "note": "Nota (opcional)", "earns": "Recebe <b>{amount}</b>",
+      "markAsWorked": "Marcar como trabalhado",
+      "confirmDraftHint": "Esta entrada pode ser marcada como trabalho realizado. Confirme para incluí-la nos totais e relatórios.",
+      "draftHint": "Os rascunhos não são incluídos nos totais e relatórios. Pode confirmar esta entrada no dia agendado ou depois.",
+      "markWorkedPromptTitle": "Marcar esta entrada como trabalho realizado?",
+      "markWorkedPromptDescription": "Introduziu uma hora de fim. Ao marcar esta entrada como trabalhada, ela será incluída nos totais e relatórios.",
+      "keepDraft": "Manter como rascunho",
+      "confirmEntry": "Confirmar entrada",
       "cancel": "Cancelar", "save": "Guardar", "add": "Adicionar"
     }
   },
